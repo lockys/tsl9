@@ -38,3 +38,27 @@ MMIO, traps, interrupts, or real exception recovery. It does not load or reload
 the pointer word, model helper side effects, or claim a hardware access trace.
 Invalid map entries and invalid or wrapping arguments are pre-execution errors,
 not modeled faults. No caller mapping is mutated.
+
+### Synthetic audit and deterministic oracle
+
+The fault composition accepts `p` already loaded: it does not read the pointer
+word. The normal reference's `tx_copy_from_word` loads it before either header
+store and reloads only after normal copy completion. Therefore pointer-word
+aliasing changes the later reload, not the address used for the current copy;
+the fault model makes no claim about a reload following a fault.
+
+The two header byte stores are ordered before the helper's forward byte loads
+and stores. A missing header, source, or destination byte stops at that access;
+completed stores survive, and a failed destination store retains the just-loaded
+byte in the synthetic register. The normal reference instead preflights all
+required bytes and returns no partial state on missing input. Both reject
+wrapping ranges before execution, including an invalid `p + 2`; ending exactly
+at 2^32 is allowed for a nonempty range. This bounded policy is a model choice,
+not a prediction of hardware wrap or traps.
+
+`tests/test_rf_tx_fault_oracle.py` uses a separate event schedule to compare
+whole memory, ordered stores, first fault, offset and register across each missing
+header/source/destination byte, overlapping ranges, pointer aliases, zero length
+and upper bounds. Successful cases also compare with the normal reference. No
+fault-model discrepancy was established by this synthetic audit. These cases do
+not establish device fault behavior or hardware accessibility.
