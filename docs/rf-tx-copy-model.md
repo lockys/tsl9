@@ -8,8 +8,14 @@ Memory is supplied by the caller; it does not access a device or firmware.
 The tests use synthetic memory and do not establish that a particular ROM
 implements this model. They do not cover guards, MMIO, interrupts, exceptions,
 or subsequent calls. No original instruction bytes or third-party SDK are
-included. Run from the repository root:
+included. The input is snapshotted with `dict(memory)` and all required bytes
+are validated before stores; even unrelated mapping entries may be read. Thus
+mapping access side effects, fault ordering, partial writes, and a hardware
+byte-access trace are **not** modeled. Use a side-effect-free synthetic mapping.
+The caller's mapping is not mutated. The generated overlap tests compare the
+final snapshot with a sequential byte-copy oracle, not hardware. Run from the
+repository root:
 
 ```sh
-python -m unittest discover -s tests -p test_rf_tx_copy_model.py
+python -m unittest discover -s tests -p 'test_rf_tx_copy*.py'
 ```
