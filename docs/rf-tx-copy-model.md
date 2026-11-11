@@ -19,3 +19,22 @@ repository root:
 ```sh
 python -m unittest discover -s tests -p 'test_rf_tx_copy*.py'
 ```
+
+## Separate synthetic fault-prefix composition
+
+`scripts/rf_tx_copy_fault_prefix.py` is a separate, finite thought experiment:
+all supplied byte-map entries and u32 arguments are validated before execution;
+missing addresses then stop the synthetic sequence at the first load or store.
+Prefix stores precede byte-at-a-time forward loads and stores, so overlap can
+propagate overwritten values. The result contains the private memory snapshot,
+ordered completed stores, first absent access, next copy offset, and last
+successful copy-load byte (including when its corresponding store faults).
+For normal completion it can be compared with `tx_copy`; the original snapshot
+model still rejects missing bytes before any stores and has not changed.
+
+This is an explicitly chosen map/register-state composition, **not** evidence
+of target fault behavior, instruction-level register state, bus atomicity,
+MMIO, traps, interrupts, or real exception recovery. It does not load or reload
+the pointer word, model helper side effects, or claim a hardware access trace.
+Invalid map entries and invalid or wrapping arguments are pre-execution errors,
+not modeled faults. No caller mapping is mutated.
