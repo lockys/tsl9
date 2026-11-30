@@ -1,7 +1,6 @@
 /* Readable C for original v4.1.60 0x9290..0x93AA (image base 0x8000): chip-UID read, comparison and CRC-16 tag check.
  * Offline structural description only. */
 #include <stdint.h>
-#include <string.h>
 
 typedef void (*copy_fn)(void *dst, const void *src, uint32_t len);       /* *(0x4004C) */
 
