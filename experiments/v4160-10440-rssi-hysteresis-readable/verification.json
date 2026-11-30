@@ -1,0 +1,6 @@
+{
+ "cases": 20000,
+ "measure": "gp[320] = (((f[6]&63)<<8)|f[5]) - 0x2000  (signed 16-bit)",
+ "precheck": "if struct[7]<0 && 0x10402()<=30 && (val+249)&0xFFFF>498: 0xF414()",
+ "ladder": "4-state hysteresis; deadband +/-60; thresholds +/-200(s0),+/-450(s1),+/-900(s2); codes 170-176 via 0x1040E"
+}
