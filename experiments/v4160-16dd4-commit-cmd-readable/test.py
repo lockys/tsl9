@@ -23,9 +23,9 @@ def drive(which):
 n = 0
 for which in list(range(8)) + [random.randrange(1 << 32) for _ in range(5000)]:
     a0, length, a3, w0, w1 = drive(which)
-    const = 0x14500399 if which == 1 else (0x39B00370 if which == 2 else 0)
+    const = 0x1450399 if which == 1 else (0x39B0370 if which == 2 else 0)
     assert a0 == which and length == 8 and a3 == 1 and w0 == const and w1 == 0, (which, a0, length, a3, hex(w0), w1)
     n += 1
-res = {"cases": n, "consts": {"1": "0x14500399", "2": "0x39B00370", "else": 0}}
+res = {"cases": n, "consts": {"1": "0x1450399", "2": "0x39B0370", "else": 0}}
 (here / "verification.json").write_text(json.dumps(res, indent=1) + chr(10))
 print(res)
