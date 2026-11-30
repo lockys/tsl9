@@ -1,0 +1,6 @@
+{
+ "cases": 20000,
+ "logic": "if flag==0 noop; d=(value-thr+5); if d>10 (|value-thr|>5): flag=cmp[mode] and word|=mask; else flag=0",
+ "mode!=0": "flag=(value>thr); if value>thr word|=mask_hi",
+ "mode==0": "flag=(value<=thr); if value<=thr word|=mask_lo"
+}
