@@ -1,0 +1,6 @@
+{
+ "cases": 20000,
+ "guard": "if [0x2000C932]||[0x2000C944]: reschedule self (9124,0,100,0)",
+ "body": "[0x2000C920]=[0x2000C92C]; 0x17C4E(); branch on status word & counters; cnt[0x2000C927]++",
+ "recurse": "status!=0 && code<=cnt -> reset(code=3,cnt=0,status=0) + recurse"
+}
