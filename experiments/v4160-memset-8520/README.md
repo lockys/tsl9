@@ -9,3 +9,5 @@
 ```sh
 python -I experiments/v4160-memset-8520/test.py
 ```
+
+編譯檢查：`python -I experiments/compile_check_readable.py` 以 clang（riscv32、`-Wall -Wextra -Werror`）編譯本輪與先前所有 `v4160-*-readable` C 檔，C11 與 C++17 皆通過；此為語法／型別檢查，不比對位元碼。

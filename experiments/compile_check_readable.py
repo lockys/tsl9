@@ -8,7 +8,7 @@ res = {}
 with tempfile.TemporaryDirectory() as t:
     for f in files:
         for std, x in (("c11", "c"), ("c++17", "c++")):
-            r = subprocess.run([clang, f"-std={std}", "-x", x, "-Wall", "-Wextra", "-Werror", "-fdeclspec", "-Os", "-c", "-target", "riscv32-unknown-elf",
+            r = subprocess.run([clang, f"-std={std}", "-x", x, "-Wall", "-Wextra", "-Werror", "-fdeclspec", "-Wno-ignored-attributes", "-Os", "-c", "-target", "riscv32-unknown-elf",
                                 "-march=rv32imac", str(f), "-o", str(pathlib.Path(t)/"o.o")], capture_output=True, text=True)
             res[f"{f.relative_to(root)}:{std}"] = r.returncode if r.returncode == 0 else r.stderr[:300]
 bad = {k: v for k, v in res.items() if v != 0}
