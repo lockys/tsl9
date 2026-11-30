@@ -1,0 +1,8 @@
+{
+ "cases": 60,
+ "guard": "idx > 9 -> return",
+ "copy": "provider+76(dest, (*(gp+84)) + (idx+2)*8, 8)  -- copy the 8-byte descriptor slot",
+ "validity": "dest[6] must equal 0x5A (90), else skip to the change-detect tail",
+ "frame": "0x82A8(1, cmd, &frame): cmd = 16 for idx<=4, 17 for idx>=5",
+ "note": "threshold comparisons + change-detect schedule tail described structurally (not differentially tested)"
+}
