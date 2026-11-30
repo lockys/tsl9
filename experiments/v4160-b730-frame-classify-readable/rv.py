@@ -48,6 +48,8 @@ def run(pc, r, mem, stops=(), limit=200, csr=None):
             if r[a[0]]<r[a[1]]: nxt=int(a[2],0)
         elif op=="blt":
             if (r[a[0]]^0x80000000)<(r[a[1]]^0x80000000): nxt=int(a[2],0)
+        elif op=="bltz":
+            if r[a[0]]>=0x80000000: nxt=int(a[1],0)
         elif op=="bgez":
             if r[a[0]]<0x80000000: nxt=int(a[1],0)
         elif op=="blez":
