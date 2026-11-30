@@ -27,12 +27,12 @@ typedef struct {            /* RAM 0x2000BF90 */
     uint8_t val3_a;         /* +14 */
     uint8_t set5_a;         /* +15 frame[5] bit 7 = val5_a (highest priority) */
     uint8_t val5_a;         /* +16 */
-    uint8_t pad17;
+    uint8_t blink_a_phase;  /* +17 toggled by 0xF4D0 */
     uint8_t set3_b;         /* +18 frame[3] bit 3 = val3_b */
     uint8_t val3_b;         /* +19 */
     uint8_t set5_b;         /* +20 frame[5] bit 7 = val5_b */
     uint8_t val5_b;         /* +21 */
-    uint8_t pad22;
+    uint8_t blink_b_step;   /* +22 counter of 0xF578 */
     uint8_t group_on;       /* +23 result of the 0xF0D0 classification */
 } fo_state_t;
 
