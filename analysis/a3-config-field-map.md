@@ -67,7 +67,31 @@ payload 的對應位置（見下方 handler 解碼）。
 因此「把免打擾加進 APK」的前置從「解 payload↔config 位移」再細化為：**先解出記錄表的 BLE
 讀/寫命令協定**（哪個命令、record id、記錄內欄位的 wire 格式）。或取得原廠 `app-service.js` 直接得知。
 
-## （舊節，仍適用於扁平 payload）A3 payload ↔ 扁平 config 的位移對應
+## ✅ 已解：A3 payload ↔ config_record 位移對應（`config_record[k] = payload[24+k]`）
+
+反組譯 A3 handler（span `0x14290`+）確立：A3 收到 76-byte payload 後，`0x1432e`/`0x14340` 以 ROM
+memcpy 把 **payload[24..39] → config_record[0..15]**（另一塊 payload[59..74] → record[0x60..]）。
+因此 **`config_record[k] = A3/A0 payload byte (24 + k)`**。
+
+交叉驗證（與 APK 既有設定一致）：access `payload[25]`=record[1]、`payload[29]`=record[5]、
+`payload[30]`=record[6]。所以免打擾記錄位移換算成 payload：
+
+| config_record | → payload byte | 欄位 |
+|---|---|---|
+| record[3] bits0-3 | **byte 27 bits0-3** | 免打擾間隔/計數 |
+| record[3] bit4（→`0x9B02` PA1 latch）| **byte 27 bit 4** | **免打擾啟用**（`0x14302` 直接呼叫 `0x9B02`）|
+| record[4] | byte 28 | 旗標 |
+| record[5] bits0-1 | byte 29 bits0-1 | 子選項（byte29 bits2-7 = access，已在 APK）|
+| record[6] bit0 | byte 30 bit0 | 啟用（init；byte30 bit6 = blinkHighBeam）|
+| record[7] bits0-2 | byte 31 bits0-2 | 等級 |
+| record[8] bit4 | byte 32 bit4 | gate |
+
+**已實作**：`tsl9-updater` 的 `VehicleControls.setDnd()`／`dndEnabled()` 用 **byte27 bit4** 設定免打擾
+啟用（經 A3 76-byte 快照只改該 bit、A0 讀回確認），JVM 測試通過。其餘免打擾子欄位（間隔/等級等）
+可同法擴充。先前「記錄表協定不可達」的判斷至此更正：免打擾設定**就在 A3 扁平 config**，只是位移經
+`+24` 偏移，APK 既有 A3 round-trip 即可安全設定。
+
+## （舊節）A3 payload ↔ 扁平 config 的位移對應
 
 要讓 APK 能設定免打擾（或任何 `config_records` 欄位），必須先解出：
 - **A3 parse handler**：把收到的 76-byte payload 寫進內部狀態的哪些位置（payload[i] → config[j]）。
