@@ -99,6 +99,21 @@ earlier instruction and the offset no longer reaches `0x9c4a`.
   `0x188`→`0x186` across the shift, **still resolves to `0x1A6A4`** (`B: auipc data pointer still
   -> 0x1A6A4 …`). Both control flow and data pointers auto-adjust.
 
+### Full-image drop-in (`build-full-image-symbolized.py`)
+
+`build-full-image-symbolized.py --tool-dir <llvm> --bin <decoded.bin> --out <dir>` composes the
+whole 76,800-byte image from the two sealed source spans **plus the assembled `span14056_sym.S`**
+for the `0x14056` region, and verifies it equals the real decoded BIN:
+
+```
+c   0ee64183…  equals_original_bin=true
+cpp 0ee64183…  equals_original_bin=true
+```
+
+So the symbolized span is not just an independent cross-check — it is a **byte-exact drop-in** for
+the official build's `0x14056` region (`drop_in_equivalent: true`), i.e. a production-equivalent,
+**modifiable** source of record for that span.
+
 ### Scope / caveats
 
 - The span's hardcoded references are now fully symbolized **except the 1 compressed `c.jal`**
