@@ -48,6 +48,14 @@ public final class VehicleControlsTests {
         check(Arrays.equals(r.data,dndExpected),"DND write preserves unrelated config bytes");
         r.written();check(r.cmd==0xa0&&r.v.active(),"DND A0 query follows config write");
         r.v.onInfo(dndExpected);check(!r.v.active(),"matching A0 confirms DND setting");check(r.v.dndEnabled(),"readback shows DND enabled");
+        // DND sub-options: interval (byte27 bits0-3, keeps enable bit4) + level (byte31 bits0-2).
+        r.v.transportLost();r.ready();byte[] dnd2=r.info();dnd2[27]=(byte)0x10;dnd2[31]=0;r.v.onInfo(dnd2);r.park();
+        check(r.v.dndValue(VehicleControls.DndSetting.INTERVAL)==0,"DND interval reads byte27 bits0-3");
+        check(!r.v.setDndValue(VehicleControls.DndSetting.LEVEL,8,true),"DND level rejects out-of-range option");
+        check(r.v.setDndValue(VehicleControls.DndSetting.INTERVAL,5,true)&&r.cmd==0xa3&&(r.data[27]&0x0F)==5&&(r.data[27]&0x10)!=0,"DND interval sets bits0-3 and keeps enable bit4");
+        byte[] ivConfig=r.data.clone();r.written();r.v.onInfo(ivConfig);check(r.v.dndValue(VehicleControls.DndSetting.INTERVAL)==5&&r.v.dndEnabled(),"readback confirms interval and preserved enable");
+        r.v.transportLost();r.ready();byte[] dnd3=r.info();dnd3[31]=0;r.v.onInfo(dnd3);r.park();
+        check(r.v.setDndValue(VehicleControls.DndSetting.LEVEL,7,true)&&(r.data[31]&0x07)==7,"DND level sets byte31 bits0-2");r.written();
         System.out.println("VehicleControlsTests passed: "+checks+" synthetic assertions; no car actuation.");
     }
 }

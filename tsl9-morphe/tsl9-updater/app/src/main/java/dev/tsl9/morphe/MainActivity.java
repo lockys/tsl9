@@ -23,7 +23,7 @@ public final class MainActivity extends Activity implements BleClient.Events,Ota
     private BleClient ble;private OtaSession ota;private BluetoothDevice selected;private int reconnects;
     private VehicleControls car;private TabHost tabs;private CheckBox lightLayout,accessLayout,dndLayout;private LiveVehicleData liveData;private LivePanel livePanel;
     private TextView versionView,carVersionView,carReadiness,carStatus,lightStatus,dndStatus;private DeviceInfoSnapshot versionInfo;
-    private Button pressedSeat,versionButton,carVersionButton,carRefreshButton,seatStop,lightOn,lightOff,dndOn,dndOff;private Button[] accessButtons;private long lastCarPoll,lastCarInfoPoll;private boolean closeVehicleAfterStop;private String lastCarGate="",lastLightGate="";
+    private Button pressedSeat,versionButton,carVersionButton,carRefreshButton,seatStop,lightOn,lightOff,dndOn,dndOff;private Button[] accessButtons,dndButtons;private long lastCarPoll,lastCarInfoPoll;private boolean closeVehicleAfterStop;private String lastCarGate="",lastLightGate="";
     private ScrollView settingsPage;private BluetoothPasswordStore passwords;private TextView savedPasswordStatus,settingsStatus;private Button forgetPasswordButton;
     private final ArrayList<Button> carButtons=new ArrayList<>();
     private LinearLayout captureDetails,driverPad,passengerPad;private TextView headerConnection;private Button driverSelector,passengerSelector;private int selectedSeat;
@@ -198,7 +198,10 @@ public final class MainActivity extends Activity implements BleClient.Events,Ota
         AppUi.disclosure(this,body,s(R.string.car_access),access);
         LinearLayout dnd=AppUi.column(this);dndLayout=new CheckBox(this);dndLayout.setText(s(R.string.car_dnd_layout));dndLayout.setOnCheckedChangeListener((v,on)->refresh());dnd.addView(dndLayout);dnd.addView(text(s(R.string.car_dnd_help),13,MUTED));
         dndStatus=text("",13,AppUi.TEAL);dnd.addView(dndStatus);
-        dndOn=button(s(R.string.car_dnd_on),()->confirmDnd(true));dndOff=button(s(R.string.car_dnd_off),()->confirmDnd(false));dnd.addView(dndOn);dnd.addView(dndOff);AppUi.disclosure(this,body,s(R.string.car_dnd),dnd);
+        dndOn=button(s(R.string.car_dnd_on),()->confirmDnd(true));dndOff=button(s(R.string.car_dnd_off),()->confirmDnd(false));dnd.addView(dndOn);dnd.addView(dndOff);
+        VehicleControls.DndSetting[] dndSettings=VehicleControls.DndSetting.values();dndButtons=new Button[dndSettings.length];
+        for(int i=0;i<dndSettings.length;i++){VehicleControls.DndSetting setting=dndSettings[i];Button row=button(s(dndTitle(setting)),()->chooseDnd(setting));row.setContentDescription(s(dndTitle(setting)));dnd.addView(row);dndButtons[i]=row;}
+        AppUi.disclosure(this,body,s(R.string.car_dnd),dnd);
         body.addView(text(s(R.string.car_help),13,MUTED));
         LinearLayout details=AppUi.column(this);details.addView(text(s(R.string.car_seat_help),13,MUTED));details.addView(button(s(R.string.car_connect_tab),()->tabs.setCurrentTabByTag("tools")));carVersionButton=button(s(R.string.version_read),this::requestInfo);details.addView(carVersionButton);carVersionView=text(s(R.string.version_not_read),13,MUTED);carVersionView.setTextIsSelectable(true);details.addView(carVersionView);carRefreshButton=button(s(R.string.car_read_status),this::requestCarStatus);details.addView(carRefreshButton);AppUi.disclosure(this,body,s(R.string.ui_module_details),details);return scroll;
     }
@@ -243,6 +246,16 @@ public final class MainActivity extends Activity implements BleClient.Events,Ota
         String label=s(enabled?R.string.car_dnd_on:R.string.car_dnd_off);
         new AlertDialog.Builder(this).setTitle(label).setMessage(s(R.string.car_light_confirm,label)).setNegativeButton(s(R.string.cancel),null).setPositiveButton(s(R.string.car_send),(dialog,which)->{if(carReady()&&ble.idle()&&dndLayout.isChecked()&&Arrays.equals(identity,Arrays.copyOfRange(info,4,18)))car.setDnd(enabled,true);}).show();
     }
+    private int dndTitle(VehicleControls.DndSetting setting){switch(setting){case INTERVAL:return R.string.car_dnd_interval;case LEVEL:return R.string.car_dnd_level;}throw new IllegalArgumentException("dnd setting");}
+    private boolean dndWritable(VehicleControls.DndSetting setting){return carReady()&&ble.idle()&&dndLayout.isChecked()&&car.lightingAvailable();}
+    private void chooseDnd(VehicleControls.DndSetting setting){
+        if(!dndWritable(setting))return;String[] labels=new String[setting.max+1];for(int i=0;i<labels.length;i++)labels[i]=String.valueOf(i);byte[] identity=Arrays.copyOfRange(info,4,18);
+        new AlertDialog.Builder(this).setTitle(s(dndTitle(setting))).setItems(labels,(dialog,which)->confirmDndValue(setting,which,identity)).setNegativeButton(s(R.string.cancel),null).show();
+    }
+    private void confirmDndValue(VehicleControls.DndSetting setting,int option,byte[] identity){
+        if(!dndWritable(setting)||!Arrays.equals(identity,Arrays.copyOfRange(info,4,18)))return;String title=s(dndTitle(setting));
+        new AlertDialog.Builder(this).setTitle(title).setMessage(s(R.string.car_access_confirm,title,String.valueOf(option))).setNegativeButton(s(R.string.cancel),null).setPositiveButton(s(R.string.car_send),(dialog,which)->{if(dndWritable(setting)&&Arrays.equals(identity,Arrays.copyOfRange(info,4,18)))car.setDndValue(setting,option,true);}).show();
+    }
     private int settingTitle(VehicleControls.AccessSetting setting){
         switch(setting){case PASSENGER_EASY:return R.string.car_access_easy;case FRONT_BOX_HANDLE:return R.string.car_access_frunk;case CHARGE_DOOR_HANDLE:return R.string.car_access_charge;}throw new IllegalArgumentException("access setting");
     }
@@ -273,6 +286,7 @@ public final class MainActivity extends Activity implements BleClient.Events,Ota
         dndOn.setEnabled(ready&&ble.idle()&&dndLayout.isChecked()&&car.lightingAvailable()&&!car.dndEnabled());
         dndOff.setEnabled(ready&&ble.idle()&&dndLayout.isChecked()&&car.lightingAvailable()&&car.dndEnabled());
         putText(dndStatus,ready&&dndLayout.isChecked()&&car.lightingAvailable()?s(car.dndEnabled()?R.string.car_dnd_enabled:R.string.car_dnd_disabled):"");
+        if(dndButtons!=null){VehicleControls.DndSetting[] ds=VehicleControls.DndSetting.values();for(int i=0;i<dndButtons.length;i++){int v=car.dndValue(ds[i]);String cur=v<0?s(R.string.car_access_unknown):String.valueOf(v);dndButtons[i].setText(s(R.string.car_access_current,s(dndTitle(ds[i])),cur));dndButtons[i].setEnabled(dndWritable(ds[i]));}}
         if(accessButtons!=null){accessLayout.setEnabled(!busy);VehicleControls.AccessSetting[] accessSettings=VehicleControls.AccessSetting.values();
         for(int i=0;i<accessButtons.length;i++){boolean shown=car.accessShown(accessSettings[i]);accessButtons[i].setVisibility(shown?View.VISIBLE:View.GONE);int value=car.accessValue(accessSettings[i]);String current=value<0||value>accessSettings[i].max?s(R.string.car_access_unknown):accessOption(accessSettings[i],value);String label=s(R.string.car_access_current,s(settingTitle(accessSettings[i])),current);accessButtons[i].setText(label);accessButtons[i].setContentDescription(label);accessButtons[i].setEnabled(shown&&accessWritable(accessSettings[i]));}}
         putText(lightStatus,lightingStatus(ready));

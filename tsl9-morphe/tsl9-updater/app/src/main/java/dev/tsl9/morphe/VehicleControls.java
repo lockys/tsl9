@@ -19,6 +19,12 @@ public final class VehicleControls {
         final int offset,shift,mask,max;final boolean tsl7;
         AccessSetting(int offset,int shift,int mask,int max,boolean tsl7){this.offset=offset;this.shift=shift;this.mask=mask;this.max=max;this.tsl7=tsl7;}
     }
+    /** OEM Do-Not-Disturb config fields (config_record[k]=A3 payload[24+k]):
+     *  INTERVAL=record[3].0-3=byte27 bits0-3 (period selector); LEVEL=record[7].0-2=byte31 bits0-2. */
+    public enum DndSetting {
+        INTERVAL(27,0,0x0F,14),LEVEL(31,0,0x07,7);
+        final int offset,shift,mask,max;DndSetting(int offset,int shift,int mask,int max){this.offset=offset;this.shift=shift;this.mask=mask;this.max=max;}
+    }
     private enum Phase {IDLE,ONESHOT,MOVING,STOPPING,CONFIG_WRITE,CONFIG_CONFIRM}
     public enum Gate {READY,UNAVAILABLE,INFO,BOOT,ACTIVE}
     public enum LightGate {READY,CONTROL,CONFIG_LENGTH,IDENTITY,HARDWARE,STALE}
@@ -127,6 +133,16 @@ public final class VehicleControls {
         listener.changed(m("car_dnd_writing"));
         configVerified=m("car_dnd_verified");configFailed=m("car_dnd_unconfirmed");
         return sendConfig(token,"CAR CONFIG A3 dnd="+enabled+" bit=27.4 bytes=76 payload=redacted retry=none",m("car_dnd_readback"));
+    }
+    public int dndValue(DndSetting setting){return setting==null||info==null||info.length<=setting.offset?-1:(info[setting.offset]>>setting.shift)&setting.mask;}
+    public boolean setDndValue(DndSetting setting,int option,boolean layoutConfirmed){
+        if(!layoutConfirmed||setting==null||option<0||option>setting.max||!lightingAvailable())return false;
+        lightVerified=false;expectedConfig=info.clone();Arrays.fill(expectedConfig,18,24,(byte)0);
+        int mask=setting.mask<<setting.shift;
+        expectedConfig[setting.offset]=(byte)((expectedConfig[setting.offset]&~mask)|((option<<setting.shift)&mask));
+        confirmingAccess=false;phase=Phase.CONFIG_WRITE;deadline=clock.now()+8000;int token=++sequence;
+        listener.changed(m("car_dnd_writing"));configVerified=m("car_dnd_verified");configFailed=m("car_dnd_unconfirmed");
+        return sendConfig(token,"CAR CONFIG A3 dnd="+setting+" option="+option+" bytes=76 payload=redacted retry=none",m("car_dnd_readback"));
     }
     public boolean setAccess(AccessSetting setting,int option,boolean layoutConfirmed){
         if(!layoutConfirmed||setting==null||option<0||option>setting.max||!accessWritable(setting))return false;
