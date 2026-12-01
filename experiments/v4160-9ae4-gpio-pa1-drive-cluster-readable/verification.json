@@ -1,0 +1,8 @@
+{
+ "cases": 18000,
+ "regs": "GPIOA @0x40010800: ODR+0x0C, BSRR+0x10, BRR+0x14; flag [gp+168]",
+ "0x9AE4": "BRR=2 (clear PA1)",
+ "0x9AF0": "if [gp+168]==0: BSRR=2 (set PA1)",
+ "0x9B02": "cancel(&0x9AD2); [gp+168]=on; on? BRR=2 : tail 0x9AF0 (set PA1)",
+ "0x9B36": "if [gp+168]==0: ODR^=2 (toggle PA1)"
+}
