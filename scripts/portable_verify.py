@@ -144,7 +144,8 @@ def source_proof(spec, model, build):
     for item in sealed['members']:
         path=(proof_dir/item['path']).resolve()
         need(path.is_relative_to(proof_dir.resolve()),'Contained proof member')
-        need(path.stat().st_size==item['bytes'] and digest(path)==item['sha256'],'Source proof member changed')
+        need(path.stat().st_size==item['bytes'] and digest(path)==item['sha256'],
+              'Source proof member changed: '+str(path.relative_to(ROOT.resolve())))
         inputs[path]=item['sha256']
     argv=[sys.executable,'-B',str(proof_dir/'inspect-source.py'),'--check','--source-root',str(proof_dir)]
     if 'carrier_sha256' in mapping:

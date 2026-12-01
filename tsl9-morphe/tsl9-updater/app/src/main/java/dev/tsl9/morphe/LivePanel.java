@@ -70,7 +70,9 @@ final class LivePanel {
         StringBuilder rows=new StringBuilder();for(LiveVehicleData.CanFrame f:frames){
             String hz=f.averageHz()==null?"?":String.format(Locale.ROOT,"%.1f",f.averageHz());String seconds=String.format(Locale.ROOT,"%.1f",data.ageMs(f.lastAt)/1000.0);
             rows.append(s(R.string.live_can_row,String.format(Locale.ROOT,"%04X",f.id),f.length,f.count,hz,seconds)).append('\n');
-            String raw=f.visibleHex(showBytes.isChecked());rows.append(raw!=null?raw:s(f.diagnosticIdentity()?R.string.live_diagnostic_redacted:R.string.live_bytes_hidden)).append("\n\n");
+            String raw=f.visibleHex(showBytes.isChecked());rows.append(raw!=null?raw:s(f.diagnosticIdentity()?R.string.live_diagnostic_redacted:R.string.live_bytes_hidden)).append('\n');
+            if(showBytes.isChecked())for(TeslaCanReference.Signal sig:f.referenceSignals())rows.append("  ↳ ").append(sig).append('\n');
+            rows.append('\n');
         }put(canRows,rows.toString());
     }
 }
