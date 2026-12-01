@@ -1,3 +1,17 @@
+# R78 最新進度
+
+本輪聚焦「可讀化」與零 opaque 建置，未新增已驗證的原機功能，也未擴大 130-row host fixture；尚無可藍牙燒錄 BIN。
+
+- **零 opaque 逐位元組建置**：[`scripts/build-v4160-zero-opaque.py`](scripts/build-v4160-zero-opaque.py) 完全由來源組成整個 76,800B 映像（封印來源跨段＋0x14056 的 85 個 `.inc` 編譯片段），**不使用 `full-image-payload.json`**，C／C++ 皆逐位元組重現 v4.1.60 原 BIN（sha256 `0ee64183…`）並對照真實解碼 BIN 驗證。0x14056 區段另有獨立單檔組語交叉驗證（`experiments/v4160-14056-span-asm-byte-identical`）。產出映像置於 `artifacts/offline-images/ID2966-V4.1.60-zero-opaque-source/`。
+- **免打擾／DND 完整可讀化**：0xA204 處理器＋分片（branch-class 0xA234、value sub-class 0xA254、request selector 0xA26E、命令鎖存 0xB6EA/0xB6F4 寫 `0x2000BF0C`）全部具名、以 `rv.py` 差異驗證（整合端到端 120,000 組），並整合為 `experiments/v4160-dnd-feature-map`。免打擾為模組內部請求碼狀態機，**非**送往車輛的 Tesla CAN 訊號。
+- **特斯拉車輛／CAN 指令面可讀化**：B0 車輛狀態（rec0==1 快路徑 0x144F8、5-way 跳表子分派 0x14512）與 C0 raw-CAN 控制（子指令路由 0x1447A、STOP/RECEIVE-ALL 0x147AE/0x147C6、FILTER 前綴/模式路由 0x147E4、多-ID 三 bank 建構器 0x14848）皆具名並差異驗證；整合為 `experiments/v4160-tesla-can-feature-map`。
+- **Tesla CAN 訊號參考**（`experiments/v4160-tesla-vehicle-signals-readable`）：A 欄為 repo 內證據的 TSL9 B0 欄位（檔位 1=P/2=R/3=N/4=D、車速 bits0..8、SoC bits24..30、里程、frunk/trunk）；B 欄為社群 DBC（opendbc／model3dbc／onyx-m2，經 `hypery11/flipper-tesla-fsd`、`tuncasoftbildik/tesla-can-mod`）之 Tesla CAN 訊號，僅作對照。使用者已確認以現有 grounding 為最終終點。
+- **驗證狀態**：`experiments/compile_check_readable.py` 共 792 編譯單元、0 失敗；各可讀化分片有獨立 `rv.py` 差異測試。
+
+**邊界**：韌體僅轉發（C0）／彙整（B0）CAN，不做 DBC 解碼；raw-ID↔Tesla 訊號的逐一對應屬 app 側，不由韌體還原。語意、單位、實體效果與可燒錄性未證；診斷 ELF 入口 0、PT_LOAD=0，非可燒錄 BIN。
+
+---
+
 # R77 最新進度
 
 本輪補入432B查表資料與兩個provider；所有618個函式本體、707個FUNC名字、4591重定位及原3023B RO保持。資料只按首次load之前的算術界限選取，沒有將19D10的重疊前16B當作完整provider。memory剩11個真實UND，最終連結仍嚴格失敗。[分析](analysis/round77/README.md)／[原機條件](analysis/round77/native-target-status.md)。
