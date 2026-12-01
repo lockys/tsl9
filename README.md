@@ -10,6 +10,14 @@
 
 **免責聲明：本專案使用 Codex vibe coding 搭配 REA 進行實驗性重建，目前尚未成功逆向重建出已驗證可用的 TSL9 韌體。重建 BIN 未通過原硬體完整驗證；OTA 讀回成功不代表功能正常。**
 
+**封存原位址 C/C++ 證據：95.75%**（73,538／76,800 bytes；程式 69,412B＋資料 4,126B）。僅計入該階段 C/C++ 重建後逐 byte 通過原位址比對的部分；不是功能完成率或可刷入比例。[驗證依據](experiments/tsl9-event-word-table-integration/summary.json)
+
+最新離線位元組重現：**76,800／76,800 bytes（100%）**。C11／C++17 正式來源建置的診斷候選與 v4.1.60 原 BIN 全部相同，原有 93-byte TX 差異已消除。這包含指令層重建與明示資料，不代表功能完成或實機可用。[來源、重播與限制](experiments/v4160-original-tx-integrated/README.md)。
+
+產物門檻：[APP／BIN readiness](experiments/tsl9-event-word-table-integration/README.md)：目前未就緒。 · [第三查表合約](experiments/tsl9-third-provider-lookup-contract/README.md)
+
+ROM候選：[C/C++](experiments/tsl9-resident-controller-callback-targets/README.md) · [序列資料](experiments/tsl9-sequence-pattern-data/README.md) · [中斷合約](experiments/tsl9-trap-profile-contract/README.md) · [RAM配置合約](experiments/tsl9-resident-task-layout-contract/README.md)，實機相容性未確認。
+
 ## 開始使用
 
 需要 Python 3.10+ 與 C11／C++17 編譯器。在專案根目錄執行離線模型測試：

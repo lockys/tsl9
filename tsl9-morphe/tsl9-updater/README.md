@@ -1,4 +1,7 @@
-# TSL9 硬體工具 0.7.10-test
+# TSL9 硬體工具 0.7.11-test
+
+0.7.11-test 以 0.7.10-test 為底，新增三個便利進出 A3 設定。versionCode 20，可蓋過 0.7.10（19）與誤裝的 0.7.2（11）。不會立即開蓋或開門。真車尚未驗證。燈光在硬體 byte 7 的既有隱藏規則保持不變。
+
 
 0.7.10-test 在既有「匯出 debug log」附加獨立保存的最近一次 OTA 紀錄。內容、限制與使用方式見 [繁體中文](OTA-EVIDENCE.md)／[English](OTA-EVIDENCE.en.md)。
 
