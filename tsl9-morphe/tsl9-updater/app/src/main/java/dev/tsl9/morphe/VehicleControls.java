@@ -116,6 +116,18 @@ public final class VehicleControls {
         configVerified=m("car_light_verified");configFailed=m("car_light_unconfirmed");
         return sendConfig(token,"CAR CONFIG A3 blinkHighBeam="+enabled+" bytes=76 payload=redacted retry=none",m("car_light_readback"));
     }
+    /** OEM Do-Not-Disturb enable: A3/A0 config byte 27 bit 4. Firmware 0x14302 forwards this bit to
+     *  0x9B02 (the PA1 DND drive latch); config_record[k]=payload[24+k], so record[3].4 = byte27.4. */
+    public boolean dndEnabled(){return info!=null&&info.length==76&&(info[27]&0x10)!=0;}
+    public boolean setDnd(boolean enabled,boolean layoutConfirmed){
+        if(!layoutConfirmed||!lightingAvailable())return false;
+        lightVerified=false;expectedConfig=info.clone();Arrays.fill(expectedConfig,18,24,(byte)0);
+        expectedConfig[27]=(byte)((expectedConfig[27]&~0x10)|(enabled?0x10:0));
+        confirmingAccess=false;phase=Phase.CONFIG_WRITE;deadline=clock.now()+8000;int token=++sequence;
+        listener.changed(m("car_dnd_writing"));
+        configVerified=m("car_dnd_verified");configFailed=m("car_dnd_unconfirmed");
+        return sendConfig(token,"CAR CONFIG A3 dnd="+enabled+" bit=27.4 bytes=76 payload=redacted retry=none",m("car_dnd_readback"));
+    }
     public boolean setAccess(AccessSetting setting,int option,boolean layoutConfirmed){
         if(!layoutConfirmed||setting==null||option<0||option>setting.max||!accessWritable(setting))return false;
         lightVerified=false;expectedConfig=info.clone();Arrays.fill(expectedConfig,18,24,(byte)0);

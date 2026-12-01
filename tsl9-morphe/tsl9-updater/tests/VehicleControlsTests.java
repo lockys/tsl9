@@ -39,6 +39,15 @@ public final class VehicleControlsTests {
         r.ready();snap=r.info();snap[0]=7;snap[28]=(byte)0x08;snap[29]=(byte)0xFF;r.v.onInfo(snap);r.park();
         check(r.v.lightingGate()==VehicleControls.LightGate.HARDWARE&&r.v.accessShown(VehicleControls.AccessSetting.FRONT_BOX_HANDLE)&&!r.v.accessShown(VehicleControls.AccessSetting.CHARGE_DOOR_HANDLE),"0.7.10 still hides lighting on hw7 while the tsl7 frunk timer remains");
         check(!r.v.setAccess(VehicleControls.AccessSetting.CHARGE_DOOR_HANDLE,1,true)&&r.v.setAccess(VehicleControls.AccessSetting.FRONT_BOX_HANDLE,1,true)&&r.data[29]==(byte)0xE7,"hw7 write replaces only the frunk field");r.written();
+        // DND (免打擾) enable — A3/A0 config byte 27 bit 4 (firmware 0x14302 -> 0x9B02 PA1 latch).
+        r.v.transportLost();r.ready();byte[] dndBase=r.info();dndBase[27]&=~0x10;r.v.onInfo(dndBase);r.park();
+        check(!r.v.dndEnabled(),"DND reads byte27 bit4 (off)");
+        check(!r.v.setDnd(true,false),"DND layout must be explicitly confirmed");
+        check(r.v.setDnd(true,true)&&r.cmd==0xa3&&r.data.length==76&&(r.data[27]&0x10)!=0,"DND on sets A3 byte27 bit4");
+        byte[] dndExpected=dndBase.clone();Arrays.fill(dndExpected,18,24,(byte)0);dndExpected[27]|=0x10;
+        check(Arrays.equals(r.data,dndExpected),"DND write preserves unrelated config bytes");
+        r.written();check(r.cmd==0xa0&&r.v.active(),"DND A0 query follows config write");
+        r.v.onInfo(dndExpected);check(!r.v.active(),"matching A0 confirms DND setting");check(r.v.dndEnabled(),"readback shows DND enabled");
         System.out.println("VehicleControlsTests passed: "+checks+" synthetic assertions; no car actuation.");
     }
 }
