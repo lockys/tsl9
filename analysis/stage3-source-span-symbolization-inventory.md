@@ -51,6 +51,26 @@ find <new-dir>/build/source/c -name '*.o' -print0 \
   版面**的連結腳本（符號自然解析），這與「未改時逐位元組相同」會有張力，需專門處理、單獨驗證。
 - 其餘硬體閘（resident `0x40000` 契約、OTA 實際接受）維持交回使用者，不在離線迴圈內。
 
+## 版面連續性（已量測，為版面自動化去風險）
+
+要把「釘死版面」換成「錨點連續自動版面」，前提是兩段 span 內無間隙/padding 需保留。
+以 `experiments/v4160-source-unit-symbolic-proof/probe-span-contiguity.py <spans-build-dir>` 量測
+linked ELF 的 allocated sections：
+
+```
+span [0x8000,0x14056): sections=4464 bytes=49238 internal_gaps=0 tail_gap=0  CONTIGUOUS
+span [0x14c8a,0x1ac00): sections=1805 bytes=24438 internal_gaps=0 tail_gap=0  CONTIGUOUS
+RESULT: ALL SPANS GAPLESS (anchored auto-layout is byte-reproducible)
+```
+
+共 6269 sections、73676 bytes、**0 間隙**。這與 `build-source-spans.py` 的組裝邏輯一致（它只在
+`spans[-1]['end']==start` 完全相鄰時合併，且最終必須收斂成恰好兩段 `[(0x8000,0x14056),(0x14C8A,0x1AC00)]`）。
+
+**意義**：來源 span 本就是「位址順序、背靠背、無 padding」。所以把各 unit section 依位址順序從基底
+連續排佈的錨點 linker script，未修改時即可重現同樣位元組（無 padding 需保留）；再加上 5296 筆符號
+重定位，插入一條指令時下游 section 會整體位移、交叉參照自動重算。**版面自動化因此可行、且無間隙需
+特別處理**；剩下的工程是產生「依位址順序的 section 排佈腳本」以取代 `compact-layout.json` 的釘死位址。
+
 ## 下一步（建議）
 
 1. 以單一來源單元做「版面自動化」PoC：取一個自足單元，改以符號大小而非釘死位址連結，證明未插入時
