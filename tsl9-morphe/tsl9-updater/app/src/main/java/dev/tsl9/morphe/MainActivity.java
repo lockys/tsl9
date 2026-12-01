@@ -21,22 +21,23 @@ import java.util.*;
 public final class MainActivity extends Activity implements BleClient.Events,OtaSession.Listener {
     private final Handler handler=new Handler(Looper.getMainLooper());
     private BleClient ble;private OtaSession ota;private BluetoothDevice selected;private int reconnects;
-    private VehicleControls car;private TabHost tabs;private CheckBox lightLayout,accessLayout;private LiveVehicleData liveData;private LivePanel livePanel;
-    private TextView versionView,carVersionView,carReadiness,carStatus;private DeviceInfoSnapshot versionInfo;
-    private Button pressedSeat,versionButton,carVersionButton,carRefreshButton,seatStop,lightOn,lightOff;private Button[] accessButtons;private long lastCarPoll,lastCarInfoPoll;private boolean closeVehicleAfterStop;private String lastCarGate="";
+    private VehicleControls car;private TabHost tabs;private CheckBox lightLayout;private LiveVehicleData liveData;private LivePanel livePanel;
+    private TextView versionView,carVersionView,carReadiness,carStatus,lightStatus;private DeviceInfoSnapshot versionInfo;
+    private Button pressedSeat,versionButton,carVersionButton,carRefreshButton,seatStop,lightOn,lightOff;private long lastCarPoll,lastCarInfoPoll;private boolean closeVehicleAfterStop;private String lastCarGate="",lastLightGate="";
+    private ScrollView settingsPage;private BluetoothPasswordStore passwords;private TextView savedPasswordStatus,settingsStatus;private Button forgetPasswordButton;
     private final ArrayList<Button> carButtons=new ArrayList<>();
-    private LinearLayout captureDetails,languagePanel,driverPad,passengerPad;private TextView headerConnection;private Button languageButton,driverSelector,passengerSelector;private int selectedSeat;
+    private LinearLayout captureDetails,driverPad,passengerPad;private TextView headerConnection;private Button driverSelector,passengerSelector;private int selectedSeat;
     private HardwareCapture hardware;private boolean captureStopping,disconnectAfterCaptureStop,canStreaming,hardwareSession,hardwareDirty,hardwareScheduled;
     private File hardwareFile;private String previousHardware="";private TextView hardwareStatus,hardwareView;
     private String displayedLocale;private boolean pendingLanguageRefresh;private Spinner language;private Spinner captureMode;private EditText canIds;private CheckBox canData;
     private Button captureStart,captureStop,hardwareExport;
     private byte[] info;private FirmwareImage image;private byte[] selectedBytes;private String imageName="";
-    private boolean passwordAccepted,passwordRequired,destroyed,leaving;private TextView status,deviceInfo,fileInfo,logView,stage;
+    private boolean passwordAccepted,passwordRequired,destroyed,leaving,authPending,authSent;private int authGeneration;private TextView status,deviceInfo,fileInfo,logView,stage;
     private Button scanButton,disconnectButton,readButton,passwordButton,fileButton,flashButton,cancelButton,exportButton;
     private long lastBootPoll;
     private LinearLayout deviceList;private Spinner format;private ProgressBar progress;private CheckBox match,hw20;
     private final LinkedHashMap<String,BluetoothDevice> devices=new LinkedHashMap<>();
-    private final StringBuilder logs=new StringBuilder();private File logFile;private boolean logDirty,logScheduled;
+    private final StringBuilder logs=new StringBuilder();private File logFile;private OtaEvidence otaEvidence;private boolean otaEvidenceError,logDirty,logScheduled;
     private static final int GREEN=AppUi.TEAL,DARK=AppUi.INK,MUTED=AppUi.MUTED;
     @Override protected void attachBaseContext(Context base){super.attachBaseContext(LanguageSettings.wrap(base));}
     private String s(int id,Object... args){return getString(id,args);}
@@ -50,18 +51,28 @@ public final class MainActivity extends Activity implements BleClient.Events,Ota
             public void log(String value){MainActivity.this.log(value);}
         },SystemClock::elapsedRealtime);
         hardwareFile=new File(getFilesDir(),"latest-hardware.jsonl");if(hardwareFile.length()<2*1024*1024){try{previousHardware=new String(readLimited(new android.util.AtomicFile(hardwareFile).openRead(),2*1024*1024),StandardCharsets.UTF_8);}catch(IOException ignored){}}
-        logFile=new File(getFilesDir(),"latest-debug.log");
+        logFile=new File(getFilesDir(),"latest-debug.log");otaEvidence=new OtaEvidence(new File(getFilesDir(),"latest-ota-evidence.log"));
         if(logFile.exists()&&logFile.length()<256*1024){try{logs.append(new String(readLimited(new FileInputStream(logFile),256*1024),StandardCharsets.UTF_8));}catch(IOException ignored){}}
-        displayedLocale=localeSignature(getResources().getConfiguration());buildUi();log("APP v0.7.0-test Android="+Build.VERSION.SDK_INT+" target=TSL9 OEM APP OTA + direct body-controls + live receive-only dashboard");
+        passwords=new BluetoothPasswordStore(this);displayedLocale=localeSignature(getResources().getConfiguration());buildUi();log("APP "+appBuild()+" package="+getPackageName()+" Android="+Build.VERSION.SDK_INT+" target=TSL9 OEM APP OTA + direct body-controls + live receive-only dashboard");
         if(b!=null){selectSeat(b.getInt("seat",0));if(b.getString("tab")!=null)tabs.setCurrentTabByTag(b.getString("tab"));}handler.post(ticker);refresh();
     }
     private int dp(float n){return Math.round(n*getResources().getDisplayMetrics().density);}
+    private String appBuild(){
+        try{android.content.pm.PackageInfo installed=getPackageManager().getPackageInfo(getPackageName(),0);return installed.versionName+"/"+installed.versionCode;}catch(android.content.pm.PackageManager.NameNotFoundException ignored){return "unknown";}
+    }
     private TextView text(String value,int size,int color){return AppUi.text(this,value,size,color);}
     private Button button(String title,Runnable run){Button b=new Button(this);b.setText(title);AppUi.style(b,false);b.setOnClickListener(v->{try{run.run();}catch(SecurityException e){state(s(R.string.nearby_permission));log("PERMISSION operation blocked");}catch(IllegalArgumentException e){state(UiStrings.error(this,e));log("VALIDATION "+e.getMessage());}});return b;}
     private TextView tabIndicator(int label,int compactLabel,String icon){TextView tab=AppUi.tab(this,s(compactLabel),icon);tab.setContentDescription(s(label));return tab;}
     private void title(LinearLayout body,int title,int subtitle){TextView h=text(s(title),27,DARK);h.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));body.addView(h);body.addView(text(s(subtitle),14,MUTED));}
     private void section(LinearLayout body,int label){body.addView(AppUi.heading(this,s(label)));}
     private void buildUi(){
+        settingsPage=new ScrollView(this);settingsPage.setFillViewport(true);LinearLayout settings=AppUi.page(this);settingsPage.addView(settings);
+        title(settings,R.string.settings_title,R.string.settings_intro);
+        section(settings,R.string.language);
+        language=new Spinner(this);language.setContentDescription(s(R.string.language));language.setMinimumHeight(dp(48));language.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{s(R.string.system_language),"简体中文","繁體中文","English"}));language.setSelection(LanguageSettings.index(this));
+        language.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){public void onNothingSelected(AdapterView<?> p){}public void onItemSelected(AdapterView<?> p,View v,int position,long id){if(position==LanguageSettings.index(MainActivity.this))return;if(!canChangeLanguage()){language.setSelection(LanguageSettings.index(MainActivity.this));return;}LanguageSettings.select(MainActivity.this,position);}});
+        settings.addView(language);settings.addView(text(s(R.string.settings_language_help),13,MUTED));
+        section(settings,R.string.ui_module_details);settingsStatus=text(s(R.string.disconnected),14,GREEN);settings.addView(settingsStatus);
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);LinearLayout body=AppUi.page(this);scroll.addView(body);
         title(body,R.string.ui_tools_title,R.string.ui_tools_subtitle);
         if(imageName.isEmpty())imageName=s(R.string.no_bin);
@@ -74,7 +85,9 @@ public final class MainActivity extends Activity implements BleClient.Events,Ota
         versionButton=button(s(R.string.version_read),this::requestInfo);AppUi.icon(versionButton,"refresh");device.addView(versionButton);
         LinearLayout moduleDetails=AppUi.column(this);deviceInfo=text(s(R.string.info_hint),13,MUTED);moduleDetails.addView(deviceInfo);
         readButton=button(s(R.string.read_info),this::requestInfo);passwordButton=button(s(R.string.password),this::passwordDialog);moduleDetails.addView(readButton);moduleDetails.addView(passwordButton);
-        AppUi.disclosure(this,device,s(R.string.ui_module_details),moduleDetails);
+        settings.addView(moduleDetails);
+        savedPasswordStatus=text(s(R.string.settings_no_saved_password),13,MUTED);settings.addView(savedPasswordStatus);
+        forgetPasswordButton=button(s(R.string.settings_forget_password),this::forgetSavedPassword);forgetPasswordButton.setEnabled(false);settings.addView(forgetPasswordButton);settings.addView(text(s(R.string.settings_forget_help),13,MUTED));
         section(body,R.string.firmware_title);
         fileButton=button(s(R.string.pick_bin),()->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/octet-stream");i.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"application/octet-stream","application/x-binary","*/*"});startActivityForResult(i,100);});AppUi.icon(fileButton,"file");body.addView(fileButton);
         fileInfo=text(imageName,13,MUTED);fileInfo.setTextIsSelectable(true);body.addView(fileInfo);
@@ -82,7 +95,7 @@ public final class MainActivity extends Activity implements BleClient.Events,Ota
         format.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){public void onNothingSelected(AdapterView<?> p){}public void onItemSelected(AdapterView<?> p,View v,int pos,long id){if(selectedBytes!=null)parseSelected();}});body.addView(format);
         body.addView(text(s(R.string.ui_app_only),13,MUTED));
         LinearLayout advanced=AppUi.column(this);advanced.addView(text(s(R.string.firmware_help),14,MUTED));advanced.addView(text(s(R.string.ota_help),13,MUTED));
-        hw20=new CheckBox(this);hw20.setText(s(R.string.hw20));hw20.setOnCheckedChangeListener((b,on)->{if(match!=null)match.setChecked(false);refresh();});advanced.addView(hw20);advanced.addView(text(s(R.string.hw20_help),13,MUTED));AppUi.disclosure(this,body,s(R.string.ui_advanced),advanced);
+        hw20=new CheckBox(this);hw20.setText(s(R.string.hw20));hw20.setOnCheckedChangeListener((b,on)->{if(match!=null)match.setChecked(false);refresh();});advanced.addView(hw20);advanced.addView(text(s(R.string.hw20_help),13,MUTED));AppUi.disclosure(this,settings,s(R.string.ui_advanced),advanced);
         match=new CheckBox(this);match.setText(s(R.string.compatibility));match.setTextSize(14);body.addView(match);match.setOnCheckedChangeListener((b,on)->refresh());
         flashButton=button(s(R.string.flash),this::confirmFlash);AppUi.style(flashButton,true);body.addView(flashButton);
         stage=text(s(R.string.waiting),14,GREEN);body.addView(stage);progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);progress.setMax(100);body.addView(progress);
@@ -95,28 +108,48 @@ public final class MainActivity extends Activity implements BleClient.Events,Ota
         hardwareStatus=text(previousHardware.isEmpty()?s(R.string.no_capture):s(R.string.previous_capture),14,GREEN);captureDetails.addView(hardwareStatus);
         hardwareExport=button(s(R.string.hardware_export),()->{flushHardware();Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/x-ndjson");i.putExtra(Intent.EXTRA_TITLE,"tsl9-hardware-"+new SimpleDateFormat("yyyyMMdd-HHmmss",Locale.ROOT).format(new Date())+".jsonl");startActivityForResult(i,102);});captureDetails.addView(hardwareExport);
         hardwareView=text("",12,MUTED);hardwareView.setTypeface(android.graphics.Typeface.MONOSPACE);hardwareView.setTextIsSelectable(true);captureDetails.addView(hardwareView);
-        section(body,R.string.ui_diagnostics);AppUi.disclosure(this,body,s(R.string.capture_title),captureDetails);
-        LinearLayout debugDetails=AppUi.column(this);debugDetails.addView(text(s(R.string.debug_help),13,MUTED));logView=text("",12,MUTED);logView.setTypeface(android.graphics.Typeface.MONOSPACE);logView.setTextIsSelectable(true);debugDetails.addView(logView);AppUi.disclosure(this,body,s(R.string.debug_title),debugDetails);
-        exportButton=button(s(R.string.debug_export),()->{flushLog();Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("text/plain");i.putExtra(Intent.EXTRA_TITLE,"tsl9-debug-"+new SimpleDateFormat("yyyyMMdd-HHmmss",Locale.ROOT).format(new Date())+".txt");startActivityForResult(i,101);});AppUi.icon(exportButton,"export");body.addView(exportButton);
+        section(settings,R.string.ui_diagnostics);AppUi.disclosure(this,settings,s(R.string.capture_title),captureDetails);
+        LinearLayout debugDetails=AppUi.column(this);debugDetails.addView(text(s(R.string.debug_help),13,MUTED));logView=text("",12,MUTED);logView.setTypeface(android.graphics.Typeface.MONOSPACE);logView.setTextIsSelectable(true);debugDetails.addView(logView);AppUi.disclosure(this,settings,s(R.string.debug_title),debugDetails);
+        exportButton=button(s(R.string.debug_export),()->{flushLog();Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("text/plain");i.putExtra(Intent.EXTRA_TITLE,"tsl9-debug-"+new SimpleDateFormat("yyyyMMdd-HHmmss",Locale.ROOT).format(new Date())+".txt");startActivityForResult(i,101);});AppUi.icon(exportButton,"export");settings.addView(exportButton);settings.addView(text(s(R.string.settings_version,appBuild()),12,MUTED));
         tabs=new TabHost(this);tabs.setId(android.R.id.tabhost);tabs.setBackgroundColor(AppUi.BG);
         LinearLayout tabBody=AppUi.column(this);
         LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);header.setPadding(dp(20),dp(6),dp(20),dp(2));TextView brand=text("TSL9",22,DARK);brand.setContentDescription(s(R.string.app_name));brand.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
         headerConnection=text(s(R.string.disconnected),12,MUTED);header.addView(headerConnection);
-        languageButton=button("",()->languagePanel.setVisibility(languagePanel.getVisibility()==View.VISIBLE?View.GONE:View.VISIBLE));languageButton.setContentDescription(s(R.string.language));AppUi.icon(languageButton,"globe");languageButton.setPadding(dp(12),dp(10),dp(12),dp(10));header.addView(languageButton,new LinearLayout.LayoutParams(dp(48),dp(48)));tabBody.addView(header);
-        languagePanel=AppUi.column(this);languagePanel.setPadding(dp(20),0,dp(20),dp(8));languagePanel.addView(text(s(R.string.language),14,MUTED));
-        language=new Spinner(this);language.setContentDescription(s(R.string.language));language.setMinimumHeight(dp(48));language.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{s(R.string.system_language),"简体中文","繁體中文","English"}));language.setSelection(LanguageSettings.index(this));
-        language.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){public void onNothingSelected(AdapterView<?> p){}public void onItemSelected(AdapterView<?> p,View v,int position,long id){if(position==LanguageSettings.index(MainActivity.this))return;if(!canChangeLanguage()){language.setSelection(LanguageSettings.index(MainActivity.this));return;}LanguageSettings.select(MainActivity.this,position);}});
-        languagePanel.addView(language);languagePanel.setVisibility(View.GONE);tabBody.addView(languagePanel);
+        tabBody.addView(header);
         FrameLayout content=new FrameLayout(this);content.setId(android.R.id.tabcontent);tabBody.addView(content,new LinearLayout.LayoutParams(-1,0,1));
         TabWidget tabBar=new AppUi.PillNavigation(this);
         LinearLayout.LayoutParams barParams=new LinearLayout.LayoutParams(-2,-2);barParams.gravity=Gravity.CENTER_HORIZONTAL;barParams.setMargins(dp(16),dp(6),dp(16),dp(12));tabBody.addView(tabBar,barParams);tabs.addView(tabBody);tabs.setup();
         ScrollView vehicleScroll=buildVehicleUi();
         livePanel=new LivePanel(this,new LivePanel.Host(){public void query(){requestCarStatus();}public void startCan(String filter){startLiveCan(filter);}public void stopCan(){if(hardware.active()&&hardware.mode()==HardwareCapture.Mode.CAN)stopHardware("manual",false);}public void export(){if(hardwareExport.isEnabled())hardwareExport.performClick();}});
         tabs.addTab(tabs.newTabSpec("tools").setIndicator(tabIndicator(R.string.tab_tools,R.string.nav_tools,"bluetooth")).setContent(tag->scroll));tabs.addTab(tabs.newTabSpec("car").setIndicator(tabIndicator(R.string.tab_car,R.string.nav_car,"car")).setContent(tag->vehicleScroll));tabs.addTab(tabs.newTabSpec("live").setIndicator(tabIndicator(R.string.live_tab,R.string.nav_live,"chart")).setContent(tag->livePanel.view));
-        tabs.setOnTabChangedListener(tag->{if(!tag.equals("car"))car.stopSeat();if(tag.equals("car")||tag.equals("live")){lastCarPoll=0;lastCarInfoPoll=0;}refresh();});setContentView(tabs);
+        tabs.addTab(tabs.newTabSpec("settings").setIndicator(tabIndicator(R.string.settings_title,R.string.nav_settings,"settings")).setContent(tag->settingsPage));
+        tabs.setOnTabChangedListener(tag->{if(!tag.equals("car"))car.stopSeat();if(tag.equals("car")||tag.equals("live")){lastCarPoll=0;lastCarInfoPoll=0;}if(tag.equals("settings"))refreshSavedPassword();refresh();});setContentView(tabs);
         tabBody.setOnApplyWindowInsetsListener((v,insets)->{tabBody.setPadding(insets.getSystemWindowInsetLeft(),insets.getSystemWindowInsetTop(),insets.getSystemWindowInsetRight(),insets.getSystemWindowInsetBottom());return insets.consumeSystemWindowInsets();});
+        // Record only geometry changes. No vehicle/device identifiers or file contents.
+        final String[] lastNavigationGeometry={""};
+        tabBar.getViewTreeObserver().addOnGlobalLayoutListener(()->{
+            if(destroyed||tabBar.getWidth()==0)return;
+            StringBuilder labels=new StringBuilder();
+            for(int index=0;index<tabBar.getChildCount();index++){
+                if(index>0)labels.append('/');
+                View child=tabBar.getChildAt(index);
+                if(child instanceof TextView)labels.append(((TextView)child).getText());
+            }
+            String geometry="window="+tabs.getWidth()+" safe="+(tabBody.getWidth()-tabBody.getPaddingLeft()-tabBody.getPaddingRight())+" bar="+tabBar.getWidth()+"x"+tabBar.getHeight()+" font="+getResources().getConfiguration().fontScale+" density="+getResources().getDisplayMetrics().density+" labels="+labels;
+            if(geometry.equals(lastNavigationGeometry[0]))return;
+            lastNavigationGeometry[0]=geometry;
+            log("UI_NAV package="+getPackageName()+" version="+appBuild()+" api="+android.os.Build.VERSION.SDK_INT+" "+geometry);
+        });
     }
 
+    private void refreshSavedPassword(){
+        if(savedPasswordStatus==null||passwords==null)return;
+        boolean remembered=!passwords.load().isEmpty();savedPasswordStatus.setText(s(remembered?R.string.settings_saved_password:R.string.settings_no_saved_password));forgetPasswordButton.setEnabled(remembered);
+    }
+    private void forgetSavedPassword(){
+        if(passwords.clear()){refreshSavedPassword();log("AUTH remembered password cleared locally");}
+        else{savedPasswordStatus.setText(s(R.string.settings_forget_failed));log("AUTH remembered password clear unavailable");}
+    }
     private boolean carTabVisible(){return tabs!=null&&"car".equals(tabs.getCurrentTabTag());}
     private boolean telemetryTabVisible(){return tabs!=null&&(carTabVisible()||"live".equals(tabs.getCurrentTabTag()));}
     private boolean canReadVehicle(){return !leaving&&ble.idle()&&!car.active()&&!ota.active()&&!captureStopping&&info!=null&&(info[3]&1)!=0&&(!passwordRequired||passwordAccepted)&&(!hardware.active()||hardware.mode()!=HardwareCapture.Mode.TEXT);}
@@ -157,11 +190,8 @@ public final class MainActivity extends Activity implements BleClient.Events,Ota
         passengerPad=seatRow(new VehicleControls.Action[]{VehicleControls.Action.PASSENGER_LEFT,VehicleControls.Action.PASSENGER_RIGHT,VehicleControls.Action.PASSENGER_UP,VehicleControls.Action.PASSENGER_DOWN});body.addView(driverPad);body.addView(passengerPad);selectSeat(0);
         body.addView(text(s(R.string.ui_seat_hint),13,MUTED));seatStop=button(s(R.string.car_stop_seat),()->car.stopSeat());body.addView(seatStop);carStatus=text(s(R.string.car_idle),13,GREEN);body.addView(carStatus);
         LinearLayout lighting=AppUi.column(this);lightLayout=new CheckBox(this);lightLayout.setText(s(R.string.car_light_layout));lightLayout.setOnCheckedChangeListener((v,on)->refresh());lighting.addView(lightLayout);lighting.addView(text(s(R.string.car_light_help),13,MUTED));
+        lightStatus=text("",13,AppUi.TEAL);lighting.addView(lightStatus);
         lightOn=button(s(R.string.car_light_on),()->confirmLight(true));lightOff=button(s(R.string.car_light_off),()->confirmLight(false));lighting.addView(lightOn);lighting.addView(lightOff);AppUi.disclosure(this,body,s(R.string.car_lights),lighting);
-        LinearLayout access=AppUi.column(this);accessLayout=new CheckBox(this);accessLayout.setText(s(R.string.car_access_layout));accessLayout.setOnCheckedChangeListener((v,on)->refresh());access.addView(accessLayout);access.addView(text(s(R.string.car_access_help),13,MUTED));
-        VehicleControls.AccessSetting[] settings=VehicleControls.AccessSetting.values();accessButtons=new Button[settings.length];
-        for(int i=0;i<settings.length;i++){VehicleControls.AccessSetting setting=settings[i];Button row=button(s(settingTitle(setting)),()->chooseAccess(setting));row.setContentDescription(s(settingTitle(setting)));access.addView(row);accessButtons[i]=row;}
-        AppUi.disclosure(this,body,s(R.string.car_access),access);
         body.addView(text(s(R.string.car_help),13,MUTED));
         LinearLayout details=AppUi.column(this);details.addView(text(s(R.string.car_seat_help),13,MUTED));details.addView(button(s(R.string.car_connect_tab),()->tabs.setCurrentTabByTag("tools")));carVersionButton=button(s(R.string.version_read),this::requestInfo);details.addView(carVersionButton);carVersionView=text(s(R.string.version_not_read),13,MUTED);carVersionView.setTextIsSelectable(true);details.addView(carVersionView);carRefreshButton=button(s(R.string.car_read_status),this::requestCarStatus);details.addView(carRefreshButton);AppUi.disclosure(this,body,s(R.string.ui_module_details),details);return scroll;
     }
@@ -201,23 +231,6 @@ public final class MainActivity extends Activity implements BleClient.Events,Ota
         String label=s(enabled?R.string.car_light_on:R.string.car_light_off);
         new AlertDialog.Builder(this).setTitle(label).setMessage(s(R.string.car_light_confirm,label)).setNegativeButton(s(R.string.cancel),null).setPositiveButton(s(R.string.car_send),(dialog,which)->{if(carReady()&&ble.idle()&&lightLayout.isChecked()&&Arrays.equals(identity,Arrays.copyOfRange(info,4,18)))car.setBlinkHighBeam(enabled,true);}).show();
     }
-    private int settingTitle(VehicleControls.AccessSetting setting){
-        switch(setting){case PASSENGER_EASY:return R.string.car_access_easy;case FRONT_BOX_HANDLE:return R.string.car_access_frunk;case CHARGE_DOOR_HANDLE:return R.string.car_access_charge;}throw new IllegalArgumentException("access setting");
-    }
-    private String accessOption(VehicleControls.AccessSetting setting,int option){
-        switch(setting){case PASSENGER_EASY:return s(option==1?R.string.car_access_easy_belt:option==2?R.string.car_access_easy_door:R.string.car_access_off);case FRONT_BOX_HANDLE:case CHARGE_DOOR_HANDLE:return option==0?s(R.string.car_access_off):s(R.string.car_access_hold,option);}throw new IllegalArgumentException("access setting");
-    }
-    private void chooseAccess(VehicleControls.AccessSetting setting){
-        if(!accessWritable(setting))return;int count=setting.max+1;String[] labels=new String[count];
-        for(int i=0;i<count;i++)labels[i]=accessOption(setting,i);byte[] identity=Arrays.copyOfRange(info,4,18);
-        new AlertDialog.Builder(this).setTitle(s(settingTitle(setting))).setItems(labels,(dialog,which)->confirmAccess(setting,which,identity)).show();
-    }
-    private boolean accessWritable(VehicleControls.AccessSetting setting){return carReady()&&ble.idle()&&accessLayout.isChecked()&&car.lightingAvailable()&&car.accessShown(setting);}
-    private void confirmAccess(VehicleControls.AccessSetting setting,int option,byte[] identity){
-        if(!accessWritable(setting)||!Arrays.equals(identity,Arrays.copyOfRange(info,4,18)))return;
-        String title=s(settingTitle(setting)),label=accessOption(setting,option);
-        new AlertDialog.Builder(this).setTitle(title).setMessage(s(R.string.car_access_confirm,title,label)).setNegativeButton(s(R.string.cancel),null).setPositiveButton(s(R.string.car_send),(dialog,which)->{if(accessWritable(setting)&&Arrays.equals(identity,Arrays.copyOfRange(info,4,18)))car.setAccess(setting,option,true);}).show();
-    }
     private void refreshCarUi(){
         if(carStatus==null)return;
         boolean busy=ota.active()||hardware.active()||captureStopping||car.active(),ready=carReady();
@@ -227,12 +240,25 @@ public final class MainActivity extends Activity implements BleClient.Events,Ota
         carRefreshButton.setEnabled(canReadVehicle());
         lightOn.setEnabled(ready&&ble.idle()&&lightLayout.isChecked()&&car.lightingAvailable()&&!car.blinkHighBeam());
         lightOff.setEnabled(ready&&ble.idle()&&lightLayout.isChecked()&&car.lightingAvailable()&&car.blinkHighBeam());
-        if(accessButtons!=null){accessLayout.setEnabled(!busy);VehicleControls.AccessSetting[] accessSettings=VehicleControls.AccessSetting.values();
-        for(int i=0;i<accessButtons.length;i++){boolean shown=car.accessShown(accessSettings[i]);accessButtons[i].setVisibility(shown?View.VISIBLE:View.GONE);int value=car.accessValue(accessSettings[i]);String current=value<0||value>accessSettings[i].max?s(R.string.car_access_unknown):accessOption(accessSettings[i],value);accessButtons[i].setText(s(R.string.car_access_current,s(settingTitle(accessSettings[i])),current));accessButtons[i].setEnabled(shown&&accessWritable(accessSettings[i]));}}
+        putText(lightStatus,lightingStatus(ready));
+        String lightGate=car.lightingGate().name()+"/layout="+lightLayout.isChecked()+"/idle="+ble.idle();
+        if(carTabVisible()&&!lightGate.equals(lastLightGate)){lastLightGate=lightGate;log("CAR LIGHT gate="+lightGate+" infoBytes="+(info==null?0:info.length)+" hwByte="+(info==null?-1:info[0]&255)+" telemetryRequired=false settingOnly=true");}
         String line=!ble.ready()?s(R.string.disconnected):!car.telemetryFresh()?s(R.string.car_telemetry_unknown):s(R.string.car_telemetry,car.gear()==1?"P":car.gear()==2?"R":car.gear()==3?"N":car.gear()==4?"D":"?",car.speed());
         String code=carGateCode();String gateText=carGateText(code);if(!line.equals(gateText))line+="\n"+gateText;
         if(carTabVisible()&&!code.equals(lastCarGate)){lastCarGate=code;log("CAR GATE "+code+" statusBytes="+car.telemetryBytes()+" fresh="+car.telemetryFresh()+" gear="+car.gear()+" speed="+car.speed()+" directBodyControl=true");}
         putText(carReadiness,line);
+    }
+    private String lightingStatus(boolean ready){
+        if(!ready)return carGateText(carGateCode());
+        if(!lightLayout.isChecked())return s(R.string.car_light_need_layout);
+        switch(car.lightingGate()){
+            case CONFIG_LENGTH:return s(R.string.car_light_need_config,info==null?0:info.length);
+            case IDENTITY:return s(R.string.car_light_need_identity);
+            case HARDWARE:return s(R.string.car_light_bad_hw,info==null?-1:info[0]&255);
+            case STALE:return s(R.string.car_light_stale);
+            case CONTROL:return s(R.string.car_action_busy);
+            default:return !ble.idle()?s(R.string.car_light_wait_transport):s(car.blinkHighBeam()?R.string.car_light_enabled:R.string.car_light_disabled);
+        }
     }
     private String carGateCode(){
         if(!ble.ready())return "BLE";if(leaving)return "BACKGROUND";if(ota.active())return "OTA";if(hardware.active()||captureStopping)return "CAPTURE";if(passwordRequired&&!passwordAccepted)return "AUTH";
@@ -262,28 +288,41 @@ public final class MainActivity extends Activity implements BleClient.Events,Ota
         Button b=button(name+" · "+rssi+" dBm",()->{if(ota.active()||hardware.active()||captureStopping||car.active())return;selected=d;reconnects=0;clearIdentity();ble.connect(d);refresh();});deviceList.addView(b);
     }
     @Override public void state(String text){if(destroyed)return;status.setText(text);refresh();}
-    private void clearIdentity(){closeVehicleAfterStop=false;car.transportLost();liveData.clear();versionInfo=null;if(lightLayout!=null)lightLayout.setChecked(false);if(accessLayout!=null)accessLayout.setChecked(false);displayVersions();info=null;passwordAccepted=false;passwordRequired=false;if(match!=null)match.setChecked(false);if(hw20!=null&&!ota.active())hw20.setChecked(false);deviceInfo.setText(s(R.string.info_not_ready));refresh();}
+    private void clearIdentity(){authGeneration++;authPending=false;authSent=false;closeVehicleAfterStop=false;car.transportLost();liveData.clear();versionInfo=null;if(lightLayout!=null)lightLayout.setChecked(false);displayVersions();info=null;passwordAccepted=false;passwordRequired=false;if(match!=null)match.setChecked(false);if(hw20!=null&&!ota.active())hw20.setChecked(false);deviceInfo.setText(s(R.string.info_not_ready));refresh();}
     @Override public void ready(){log("SESSION ready; request A0 device info");requestInfo();refresh();}
-    private void requestInfo(){if(!ble.ready()||car.active()||(ota.active()&&!ota.waitingBoot()))return;lastCarInfoPoll=SystemClock.elapsedRealtime();ble.send(0xa0,new byte[0],()->log("A0 request sent"));}
+    private void requestInfo(){if(authPending||!ble.ready()||car.active()||(ota.active()&&!ota.waitingBoot()))return;lastCarInfoPoll=SystemClock.elapsedRealtime();ble.send(0xa0,new byte[0],()->log("A0 request sent"));}
     private void passwordDialog(){
-        if(!ble.ready()||car.active()||(ota.active()&&!ota.waitingBoot()))return;EditText input=new EditText(this);input.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);input.setHint(s(R.string.password_hint));input.setSaveEnabled(false);if(Build.VERSION.SDK_INT>=26)input.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(s(R.string.password_title)).setView(input).setNegativeButton(s(R.string.cancel),null).setPositiveButton(s(R.string.verify),null).create();
-        dialog.setOnShowListener(x->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{String value=input.getText().toString();if(!value.matches("[\\x20-\\x7e]{4}")){input.setError(s(R.string.password_ascii));return;}byte[] b=value.getBytes(StandardCharsets.US_ASCII);input.setText("");passwordAccepted=false;log("AUTH manual attempt payload=redacted");ble.send(0xa8,b,()->Arrays.fill(b,(byte)0));dialog.dismiss();}));dialog.show();
+        if(authPending||!ble.ready()||car.active()||(ota.active()&&!ota.waitingBoot()))return;
+        BluetoothPasswordDialog.create(this,passwords,new BluetoothPasswordDialog.Events(){
+            public void submit(byte[] password){
+                passwordAccepted=false;passwordRequired=true;authPending=true;authSent=false;int token=++authGeneration;refreshSavedPassword();refresh();
+                // Let any earlier information request and its delayed report settle first.
+                long delay=Math.max(0,1000-(SystemClock.elapsedRealtime()-lastCarInfoPoll));
+                handler.postDelayed(()->{
+                    if(token!=authGeneration||destroyed||leaving||!ble.idle()){Arrays.fill(password,(byte)0);if(token==authGeneration){authPending=false;authGeneration++;state(s(R.string.auth_required));refresh();}return;}
+                    authSent=true;log("AUTH manual attempt payload=redacted");ble.send(0xa8,password,()->Arrays.fill(password,(byte)0));
+                    handler.postDelayed(()->{if(token==authGeneration&&authPending){authPending=false;authGeneration++;log("AUTH timeout; verification remains required");state(s(R.string.auth_required));refresh();}},5000);
+                },delay);
+            }
+            public void rememberFailed(){log("AUTH remember unavailable; manual verification continues");}
+        }).show();
     }
     @Override public void packet(Protocol.Packet packet){
         if(destroyed)return;
         if(packet.command==0xc0)liveData.onCan(packet.payload);
-        boolean wasCapturing=hardware.active();int before=hardware.records();hardware.packet(packet.command,packet.payload);if(wasCapturing&&(before!=hardware.records()||!hardware.active()))hardwareChanged();
+        boolean wasCapturing=hardware.active();boolean hadDiagnostic=hardware.diagnosticSeen();int before=hardware.records();hardware.packet(packet.command,packet.payload);if(!hadDiagnostic&&hardware.diagnosticSeen())log("CANDIDATE T9D "+hardware.diagnosticSummary());if(wasCapturing&&(before!=hardware.records()||!hardware.active()))hardwareChanged();
         if(wasCapturing&&!hardware.active())stopHardware(hardware.reason(),false);
         if(packet.command==0xb0){liveData.onStatus(packet.payload);car.onTelemetry(packet.payload);log("CAR STATUS B0 len="+packet.payload.length+" fieldsValid="+(packet.payload.length>=4)+" gear="+car.gear()+" speed="+car.speed()+" payload=redacted");car.tick();refresh();return;}
+        if(packet.command==0xa7){car.onControlReply(packet.payload);return;}
         if(packet.command==0xa3){log("CAR A3 echo received; A0 required for readback confirmation");return;}
         if(packet.command==0xa8&&packet.payload.length>0){int result=packet.payload[0]&255;
-            if(result==1){passwordAccepted=true;log("AUTH accepted");if(!ota.active()||ota.waitingBoot())requestInfo();}
-            else{passwordAccepted=false;passwordRequired=true;car.setAvailable(false);car.cancel();if(hardware.active())stopHardware("auth_required",false);log(result==255?"AUTH password required":"AUTH rejected; no automatic retries");if(ota.active()&&!ota.waitingBoot())ota.fail(s(R.string.auth_changed));state(result==255?s(R.string.auth_required):s(R.string.auth_rejected));}refresh();return;
+            if(result==1){authPending=false;authGeneration++;passwordAccepted=true;log("AUTH accepted");if(!ota.active()||ota.waitingBoot())requestInfo();}
+            else{authPending=false;authGeneration++;passwordAccepted=false;passwordRequired=true;car.setAvailable(false);car.cancel();if(hardware.active())stopHardware("auth_required",false);log(result==255?"AUTH password required":"AUTH rejected; no automatic retries");if(ota.active()&&!ota.waitingBoot())ota.fail(s(R.string.auth_changed));state(result==255?s(R.string.auth_required):s(R.string.auth_rejected));}refresh();return;
         }
         if(packet.command==0xa0){
-            if(packet.payload.length<18){info=null;versionInfo=null;car.onInfo(packet.payload);match.setChecked(false);if(lightLayout!=null)lightLayout.setChecked(false);if(accessLayout!=null)accessLayout.setChecked(false);displayVersions();deviceInfo.setText(s(R.string.info_not_ready));state(s(R.string.info_short));log("A0 invalid len="+packet.payload.length+"; control authorization revoked");refresh();return;}
-            int oldIdentityEpoch=car.identityEpoch();info=packet.payload.clone();versionInfo=DeviceInfoSnapshot.parse(info,SystemClock.elapsedRealtime());car.onInfo(info);if(oldIdentityEpoch!=car.identityEpoch()){if(lightLayout!=null)lightLayout.setChecked(false);if(accessLayout!=null)accessLayout.setChecked(false);}displayVersions();deviceInfo.setText(s(R.string.device_info,info[0]&255,info[2]&255,(info[3]&1)==0?s(R.string.boot_mode):s(R.string.run_mode)));
+            if(packet.payload.length<18){info=null;versionInfo=null;car.onInfo(packet.payload);match.setChecked(false);if(lightLayout!=null)lightLayout.setChecked(false);displayVersions();deviceInfo.setText(s(R.string.info_not_ready));state(s(R.string.info_short));log("A0 invalid len="+packet.payload.length+"; control authorization revoked");refresh();return;}
+            if(authPending&&authSent){authPending=false;authSent=false;authGeneration++;passwordAccepted=true;log("AUTH accepted via A0 following password attempt");}
+            int oldIdentityEpoch=car.identityEpoch();info=packet.payload.clone();versionInfo=DeviceInfoSnapshot.parse(info,SystemClock.elapsedRealtime());car.onInfo(info);if(oldIdentityEpoch!=car.identityEpoch()&&lightLayout!=null)lightLayout.setChecked(false);displayVersions();deviceInfo.setText(s(R.string.device_info,info[0]&255,info[2]&255,(info[3]&1)==0?s(R.string.boot_mode):s(R.string.run_mode)));
             log("A0 validated len="+info.length+" hwByte="+(info[0]&255)+" btVersionByte="+(info[1]&255)+" appVersionByte="+(info[2]&255)+" normalMode="+((info[3]&1)!=0));if(!passwordRequired||passwordAccepted)ota.onDeviceInfo(info);refresh();return;
         }ota.onPacket(packet.command,packet.payload);
     }
@@ -334,7 +373,7 @@ public final class MainActivity extends Activity implements BleClient.Events,Ota
         if(flashButton==null||destroyed)return;boolean active=ota.active(),ready=ble.ready();
         boolean recording=hardware.active()||captureStopping,carActive=car.active();
         car.setAvailable(ready&&!leaving&&!active&&!recording&&info!=null&&(info[3]&1)!=0&&(!passwordRequired||passwordAccepted));
-        language.setEnabled(canChangeLanguage());languageButton.setEnabled(canChangeLanguage());putText(headerConnection,s(ready?R.string.ui_connected:R.string.disconnected));headerConnection.setTextColor(ready?GREEN:MUTED);if(recording)captureDetails.setVisibility(View.VISIBLE);
+        language.setEnabled(canChangeLanguage());putText(settingsStatus,status.getText().toString());putText(headerConnection,s(ready?R.string.ui_connected:R.string.disconnected));headerConnection.setTextColor(ready?GREEN:MUTED);if(recording)captureDetails.setVisibility(View.VISIBLE);
         scanButton.setEnabled(!active&&!carActive&&!ready&&!recording);disconnectButton.setEnabled(ready||active||recording);readButton.setEnabled(ready&&!active&&!recording&&!carActive);passwordButton.setEnabled(ready&&!recording&&!carActive&&(!active||ota.waitingBoot()));versionButton.setEnabled(ready&&!active&&!recording&&!carActive);
         fileButton.setEnabled(!active&&!recording&&!carActive);format.setEnabled(!active&&!recording&&!carActive);match.setEnabled(!active&&!recording&&!carActive);hw20.setEnabled(!active&&!recording&&!carActive);exportButton.setEnabled(!active&&!recording&&!carActive);flashButton.setEnabled(canFlash());cancelButton.setEnabled(active);
         captureStart.setEnabled(ready&&!active&&!carActive&&!recording&&(!passwordRequired||passwordAccepted));captureStop.setEnabled(hardware.active());captureMode.setEnabled(!active&&!recording&&!carActive);canIds.setEnabled(!active&&!recording&&!carActive);canData.setEnabled(!active&&!recording&&!carActive);hardwareExport.setEnabled(!active&&!recording&&!carActive&&(hardwareSession||!previousHardware.isEmpty()));
@@ -347,6 +386,7 @@ public final class MainActivity extends Activity implements BleClient.Events,Ota
         }
     }
     @Override public void log(String line){
+        if(otaEvidence!=null)try{otaEvidence.accept(line);}catch(IOException e){otaEvidenceError=true;}
         if(destroyed)return;String stamp=new SimpleDateFormat("HH:mm:ss.SSS",Locale.ROOT).format(new Date());String safe=line.replace('\n',' ').replace('\r',' ');logs.append(stamp).append(' ').append(safe).append('\n');
         if(logs.length()>200000)logs.delete(0,logs.length()-160000);logDirty=true;android.util.Log.d("Tsl9Updater",safe);
         if(!logScheduled){logScheduled=true;handler.postDelayed(()->{logScheduled=false;if(destroyed)return;String all=logs.toString();if(logView!=null)logView.setText(all.substring(Math.max(0,all.length()-12000)));flushLog();},300);}
@@ -357,7 +397,7 @@ public final class MainActivity extends Activity implements BleClient.Events,Ota
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);if(result!=RESULT_OK||data==null||data.getData()==null)return;
         if(request==100){try{selectedBytes=readLimited(getContentResolver().openInputStream(data.getData()),FirmwareImage.MAX_PAGES*FirmwareImage.PAGE);imageName="selected.bin";try(Cursor c=getContentResolver().query(data.getData(),new String[]{OpenableColumns.DISPLAY_NAME},null,null,null)){if(c!=null&&c.moveToFirst())imageName=c.getString(0);}parseSelected();}catch(IOException|SecurityException e){selectedBytes=null;image=null;fileInfo.setText(s(R.string.file_read_error,e.getClass().getSimpleName()));log("BIN read failed "+e.getClass().getSimpleName());refresh();}}
-        if(request==101){try(OutputStream out=getContentResolver().openOutputStream(data.getData(),"wt")){if(out==null)throw new IOException();out.write(logs.toString().getBytes(StandardCharsets.UTF_8));state(s(R.string.debug_exported));}catch(IOException|SecurityException e){state(s(R.string.debug_export_failed));}}
+        if(request==101){try(OutputStream out=getContentResolver().openOutputStream(data.getData(),"wt")){if(out==null)throw new IOException();out.write(logs.toString().getBytes(StandardCharsets.UTF_8));String evidence=otaEvidence.snapshot();if(!evidence.isEmpty())out.write(("\n=== LATEST OTA EVIDENCE (identity and payload excluded) ===\n"+evidence).getBytes(StandardCharsets.UTF_8));if(otaEvidenceError)out.write("\nOTA evidence write failed; evidence may be incomplete.\n".getBytes(StandardCharsets.UTF_8));state(s(R.string.debug_exported));}catch(IOException|SecurityException e){state(s(R.string.debug_export_failed));}}
         if(request==102){try(OutputStream out=getContentResolver().openOutputStream(data.getData(),"wt")){if(out==null)throw new IOException();out.write(hardwareSnapshot().getBytes(StandardCharsets.UTF_8));state(s(R.string.hardware_exported));}catch(IOException|SecurityException e){state(s(R.string.hardware_export_failed));}}
     }
     @Override protected void onResume(){super.onResume();leaving=false;refresh();}
