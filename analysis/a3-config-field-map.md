@@ -51,7 +51,23 @@ payload 的對應位置（見下方 handler 解碼）。
 **重點更正**：免打擾欄位存在於**內部 `config_records`**，但它們**在 A3 payload 的位置尚未確認**，
 所以目前**不能**安全地加進 APK（APK 只能透過 A3 payload 設定）。body 類（25/29/30）已實作。
 
-## 關鍵未解：A3 payload ↔ config_records 的位移對應
+## 更深更正：`config_records` 是「記錄表」，不是扁平設定區
+
+`target_bridge_frame.c` 的 `0x82c8` handler 顯示 `__tsl9_config_records` 被當成**記錄表**遍歷：
+以索引 `s2` 走訪，每筆讀 `id=lhu(+2)`、`type=lbu(+5)`、`flag=lbu(+4)`，依請求 id 查表命中後
+呼叫表函式並以 **C0（192）** frame 回應。免打擾的 `cfg_value(offset)` 讀的 `p=*(GP+84)` 是**某一筆
+記錄的指標**，offset 3-8 是**記錄內**位移，不是扁平 config 的位移。
+
+**結論（重要）**：
+- 扁平 **A3 payload 設定**（access 25/29/30、lighting 30.6）＝ APK 已實作的機制，對該機制而言完整。
+- **免打擾等設定在記錄表內**，**不是**用 A3 扁平寫入設定的；要設定它們需要**記錄表的 BLE 讀/寫
+  協定**（與 A3 扁平 config 不同的命令路徑，疑似走 C0/記錄查詢）。用 `setAccess`（A3 扁平）去寫
+  免打擾會是錯的。
+
+因此「把免打擾加進 APK」的前置從「解 payload↔config 位移」再細化為：**先解出記錄表的 BLE
+讀/寫命令協定**（哪個命令、record id、記錄內欄位的 wire 格式）。或取得原廠 `app-service.js` 直接得知。
+
+## （舊節，仍適用於扁平 payload）A3 payload ↔ 扁平 config 的位移對應
 
 要讓 APK 能設定免打擾（或任何 `config_records` 欄位），必須先解出：
 - **A3 parse handler**：把收到的 76-byte payload 寫進內部狀態的哪些位置（payload[i] → config[j]）。
