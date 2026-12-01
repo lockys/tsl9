@@ -14,6 +14,8 @@ Rebuild Feifan TSL9 firmware in C/C++ and study Bluetooth OTA and compatibility 
 
 Latest integration: [28B event word DATA added to SRC and original-address verification](experiments/tsl9-event-word-table-integration/readme.en.md);physical execution and compatibility remain unproved.
 
+**Zero-opaque source build**: [`scripts/build-v4160-zero-opaque.py`](scripts/build-v4160-zero-opaque.py) assembles the whole image purely from source (sealed source spans + the 85 compiled `.inc` fragments for the 0x14056 span) with **no opaque payload**; both C and C++ reproduce the v4.1.60 BIN byte-for-byte (sha256 `0ee64183…`), verified against the real decoded BIN. The 0x14056 span also has an independent single-file assembly cross-check. [Notes and repro](experiments/v4160-14056-span-asm-byte-identical/README.md) · [Output images](artifacts/offline-images/ID2966-V4.1.60-zero-opaque-source/). Offline byte-fidelity only; not flash-validated.
+
 Artifact gate:[APP/BIN readiness](experiments/tsl9-event-word-table-integration/readme.en.md):currently not ready. · [Third lookup contract](experiments/tsl9-third-provider-lookup-contract/readme.en.md)
 
 ROM candidates: [C/C++](experiments/tsl9-resident-controller-callback-targets/readme.en.md) · [Sequence DATA](experiments/tsl9-sequence-pattern-data/readme.en.md) · [Trap contract](experiments/tsl9-trap-profile-contract/readme.en.md) · [RAM layout contract](experiments/tsl9-resident-task-layout-contract/readme.en.md);installed compatibility remains unproved.

@@ -14,6 +14,8 @@
 
 最新離線位元組重現：**76,800／76,800 bytes（100%）**。C11／C++17 正式來源建置的診斷候選與 v4.1.60 原 BIN 全部相同，原有 93-byte TX 差異已消除。這包含指令層重建與明示資料，不代表功能完成或實機可用。[來源、重播與限制](experiments/v4160-original-tx-integrated/README.md)。
 
+**零 opaque 來源建置**：[`scripts/build-v4160-zero-opaque.py`](scripts/build-v4160-zero-opaque.py) 完全由來源組成整個映像（封印來源跨段＋0x14056 的 85 個 `.inc` 編譯片段），**不使用任何 opaque payload**，C／C++ 皆逐位元組重現 v4.1.60 原 BIN（sha256 `0ee64183…`）並對照真實解碼 BIN 驗證。0x14056 區段另有獨立單檔組語交叉驗證。[說明與重現](experiments/v4160-14056-span-asm-byte-identical/README.md) · [產出映像](artifacts/offline-images/ID2966-V4.1.60-zero-opaque-source/)。仍僅為離線逐位元組保真，未經實機／可燒錄驗證。
+
 產物門檻：[APP／BIN readiness](experiments/tsl9-event-word-table-integration/README.md)：目前未就緒。 · [第三查表合約](experiments/tsl9-third-provider-lookup-contract/README.md)
 
 ROM候選：[C/C++](experiments/tsl9-resident-controller-callback-targets/README.md) · [序列資料](experiments/tsl9-sequence-pattern-data/README.md) · [中斷合約](experiments/tsl9-trap-profile-contract/README.md) · [RAM配置合約](experiments/tsl9-resident-task-layout-contract/README.md)，實機相容性未確認。
