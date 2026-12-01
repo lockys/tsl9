@@ -14,11 +14,17 @@ public final class VehicleControls {
         PASSENGER_LEFT(12,true),PASSENGER_RIGHT(13,true),PASSENGER_UP(14,true),PASSENGER_DOWN(15,true);
         public final int code;public final boolean seat;Action(int code,boolean seat){this.code=code;this.seat=seat;}
     }
+    public enum AccessSetting {
+        PASSENGER_EASY(25,3,3,2,false),FRONT_BOX_HANDLE(29,2,7,7,true),CHARGE_DOOR_HANDLE(29,5,7,7,false);
+        final int offset,shift,mask,max;final boolean tsl7;
+        AccessSetting(int offset,int shift,int mask,int max,boolean tsl7){this.offset=offset;this.shift=shift;this.mask=mask;this.max=max;this.tsl7=tsl7;}
+    }
     private enum Phase {IDLE,ONESHOT,MOVING,STOPPING,CONFIG_WRITE,CONFIG_CONFIRM}
     public enum Gate {READY,UNAVAILABLE,INFO,BOOT,ACTIVE}
     public enum LightGate {READY,CONTROL,CONFIG_LENGTH,IDENTITY,HARDWARE,STALE}
     private final Listener listener;private final OtaSession.Clock clock;
-    private Phase phase=Phase.IDLE;private boolean available,hasTelemetry,lightVerified;private int identityEpoch;
+    private Phase phase=Phase.IDLE;private boolean available,hasTelemetry,lightVerified,accessVerified,confirmingAccess;private int identityEpoch;
+    private UiMessage configVerified=m("car_light_verified"),configFailed=m("car_light_unconfirmed");
     private long telemetryAt,infoAt,deadline;private int speed,gear,sequence,telemetryBytes=-1;private byte[] info,expectedConfig;
     public VehicleControls(Listener l,OtaSession.Clock c){listener=l;clock=c;}
     public void setAvailable(boolean value){available=value;}
@@ -44,21 +50,36 @@ public final class VehicleControls {
     }
     /** Accepts A0 device information only; A3 echoes are not readback evidence. */
     public void onInfo(byte[] data){
-        if(data==null||data.length<18){info=null;identityEpoch++;lightVerified=false;tick();return;}
+        if(data==null||data.length<18){info=null;identityEpoch++;lightVerified=false;accessVerified=false;tick();return;}
         boolean changed=info==null;
-        if(info!=null){for(int i=0;i<18;i++)if(i!=3&&info[i]!=data[i]){changed=true;break;}}
-        if(changed){identityEpoch++;lightVerified=false;}
+        if(info!=null){for(int i=4;i<18&&info.length>=18;i++)if(info[i]!=data[i]){changed=true;break;}}
+        if(info!=null){for(int i=0;i<4;i++)if(i!=3&&info[i]!=data[i]){changed=true;break;}}
+        if(changed){identityEpoch++;lightVerified=false;accessVerified=false;}
         info=data.clone();infoAt=clock.now();
         if(changed&&moving())stopSeat();
         if(changed&&phase==Phase.ONESHOT)finish(m("car_action_unconfirmed"));
         tick();
-        if(phase==Phase.CONFIG_CONFIRM&&configMatches(data)){lightVerified=true;finish(m("car_light_verified"));}
+        if(phase==Phase.CONFIG_CONFIRM&&configMatches(data)){if(confirmingAccess)accessVerified=true;else lightVerified=true;finish(configVerified);}
+    }
+    public boolean configReadbackConfirmed(){return accessVerified;}
+    private boolean uidPresent(){boolean uid=false;for(int i=4;i<18&&info!=null&&info.length>=18;i++)uid|=info[i]!=0;return uid;}
+    private boolean snapshotFresh(){long age=clock.now()-infoAt;return age>=0&&age<=10000;}
+    static boolean accessLayout(int hw){return hw==0||hw==3||hw==5||hw==6||hw==7||hw==8||hw==19;}
+    /** hw 7 only shows tsl7 rows; other Tesla layout bytes also need the module master switch enabled. */
+    public boolean accessShown(AccessSetting setting){
+        if(setting==null||info==null||info.length!=76||!accessLayout(info[0]&255))return false;
+        if((info[0]&255)==7)return setting.tsl7;return (info[28]&0x08)==0;
+    }
+    public int accessValue(AccessSetting setting){if(setting==null||info==null||info.length<=setting.offset)return -1;return (info[setting.offset]>>setting.shift)&setting.mask;}
+    public boolean accessWritable(AccessSetting setting){
+        if(setting==null||!accessShown(setting)||!canOperate()||!telemetryFresh()||gear!=1||speed!=0)return false;
+        return uidPresent()&&snapshotFresh();
     }
     public LightGate lightingGate(){
         if(!canOperate())return LightGate.CONTROL;if(info.length!=76)return LightGate.CONFIG_LENGTH;
-        boolean uid=false;for(int i=4;i<18;i++)uid|=info[i]!=0;if(!uid)return LightGate.IDENTITY;
+        if(!uidPresent())return LightGate.IDENTITY;
         int hw=info[0]&255;if(hw!=0&&hw!=3&&hw!=5&&hw!=6&&hw!=8&&hw!=19)return LightGate.HARDWARE;
-        long age=clock.now()-infoAt;return age<0||age>10000?LightGate.STALE:LightGate.READY;
+        return snapshotFresh()?LightGate.READY:LightGate.STALE;
     }
     public boolean lightingAvailable(){return lightingGate()==LightGate.READY;}
     public boolean blinkHighBeam(){return info!=null&&info.length==76&&(info[30]&0x40)!=0;}
@@ -90,12 +111,27 @@ public final class VehicleControls {
         if(!layoutConfirmed||!lightingAvailable())return false;
         lightVerified=false;expectedConfig=info.clone();Arrays.fill(expectedConfig,18,24,(byte)0);
         expectedConfig[30]=(byte)((expectedConfig[30]&~0x40)|(enabled?0x40:0));
-        phase=Phase.CONFIG_WRITE;deadline=clock.now()+8000;int token=++sequence;
-        listener.changed(m("car_light_writing"));listener.log("CAR CONFIG A3 blinkHighBeam="+enabled+" bytes=76 payload=redacted retry=none");
+        confirmingAccess=false;phase=Phase.CONFIG_WRITE;deadline=clock.now()+8000;int token=++sequence;
+        listener.changed(m("car_light_writing"));
+        configVerified=m("car_light_verified");configFailed=m("car_light_unconfirmed");
+        return sendConfig(token,"CAR CONFIG A3 blinkHighBeam="+enabled+" bytes=76 payload=redacted retry=none",m("car_light_readback"));
+    }
+    public boolean setAccess(AccessSetting setting,int option,boolean layoutConfirmed){
+        if(!layoutConfirmed||setting==null||option<0||option>setting.max||!accessWritable(setting))return false;
+        lightVerified=false;expectedConfig=info.clone();Arrays.fill(expectedConfig,18,24,(byte)0);
+        int mask=setting.mask<<setting.shift,raw=expectedConfig[setting.offset]&255;
+        expectedConfig[setting.offset]=(byte)((raw&~mask)|((option<<setting.shift)&mask));
+        confirmingAccess=true;phase=Phase.CONFIG_WRITE;deadline=clock.now()+8000;int token=++sequence;
+        configVerified=m("car_access_verified");configFailed=m("car_access_unconfirmed");
+        listener.changed(m("car_access_writing"));
+        return sendConfig(token,"CAR CONFIG A3 access="+setting+" option="+option+" bytes=76 payload=redacted retry=none",m("car_config_readback"));
+    }
+    private boolean sendConfig(int token,String logText,UiMessage readback){
+        listener.log(logText);
         if(token!=sequence||phase!=Phase.CONFIG_WRITE)return false;
         listener.send(0xa3,expectedConfig.clone(),()->{
             if(token!=sequence||phase!=Phase.CONFIG_WRITE)return;
-            phase=Phase.CONFIG_CONFIRM;deadline=clock.now()+3000;listener.changed(m("car_light_readback"));
+            phase=Phase.CONFIG_CONFIRM;deadline=clock.now()+3000;listener.changed(readback);
             if(token==sequence&&phase==Phase.CONFIG_CONFIRM)listener.send(0xa0,new byte[0],()->{});
         });return true;
     }
@@ -107,13 +143,13 @@ public final class VehicleControls {
     public void tick(){
         if(phase==Phase.MOVING){if(clock.now()>=deadline||!eligible())stopSeat();return;}
         if(phase==Phase.ONESHOT&&!eligible()){finish(m("car_action_unconfirmed"));return;}
-        if(active()&&clock.now()>=deadline)finish(m(phase==Phase.STOPPING?"car_stop_unconfirmed":phase==Phase.CONFIG_CONFIRM||phase==Phase.CONFIG_WRITE?"car_light_unconfirmed":"car_action_unconfirmed"));
+        if(active()&&clock.now()>=deadline)finish(phase==Phase.STOPPING?m("car_stop_unconfirmed"):phase==Phase.CONFIG_CONFIRM||phase==Phase.CONFIG_WRITE?configFailed:m("car_action_unconfirmed"));
     }
     public void cancel(){
         if(phase==Phase.MOVING){stopSeat();return;}
         if(phase==Phase.STOPPING)return;
         if(active())finish(m("car_action_unconfirmed"));
     }
-    public void transportLost(){available=false;hasTelemetry=false;telemetryBytes=-1;identityEpoch++;info=null;expectedConfig=null;lightVerified=false;if(active())finish(m("car_connection_lost"));else sequence++;}
+    public void transportLost(){available=false;hasTelemetry=false;telemetryBytes=-1;identityEpoch++;info=null;expectedConfig=null;lightVerified=false;accessVerified=false;confirmingAccess=false;if(active())finish(m("car_connection_lost"));else sequence++;}
     private void finish(UiMessage detail){phase=Phase.IDLE;sequence++;expectedConfig=null;listener.changed(detail);}
 }

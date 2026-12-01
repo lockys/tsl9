@@ -9,8 +9,11 @@ import android.widget.*;
 
 /** Shared native visual vocabulary. No device/session state lives here. */
 final class AppUi {
-    static final int BG=0xfff7f8f5,INK=0xff202a27,MUTED=0xff59655f,TEAL=0xff205c50,
-        LINE=0xffd4ded8,SAGE=0xffe1efe9,WHITE=0xffffffff,DISABLED=0xffe7ece8,AMBER=0xff956000;
+    // Dark theme palette. WHITE is the elevated surface token (cards/nav/secondary buttons);
+    // ONTEAL is the label/icon color that sits on the bright TEAL primary button.
+    static final int BG=0xff0f1513,INK=0xffe9efeb,MUTED=0xff95a29b,TEAL=0xff57b89f,
+        LINE=0xff2c3833,SAGE=0xff17302a,WHITE=0xff1a2622,DISABLED=0xff232e2a,AMBER=0xffe0a94a,
+        ONTEAL=0xff08120e;
     static int dp(Context c,float v){return Math.round(v*c.getResources().getDisplayMetrics().density);}
     static GradientDrawable shape(Context c,int color,int radius,int border){
         GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(c,radius));if(border!=0)d.setStroke(dp(c,1),border);return d;
@@ -25,7 +28,7 @@ final class AppUi {
     static void style(Button b,boolean primary){
         Context c=b.getContext();b.setAllCaps(false);b.setTextSize(15);b.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));b.setMinHeight(dp(c,52));b.setMinimumHeight(dp(c,52));b.setMinWidth(0);b.setMinimumWidth(0);b.setPadding(dp(c,14),dp(c,10),dp(c,14),dp(c,10));
         int[][] states={new int[]{-android.R.attr.state_enabled},new int[0]};
-        b.setTextColor(new ColorStateList(states,new int[]{0xff69756e,primary?WHITE:TEAL}));
+        b.setTextColor(new ColorStateList(states,new int[]{0xff6f7b75,primary?ONTEAL:TEAL}));
         StateListDrawable base=new StateListDrawable();base.addState(states[0],shape(c,DISABLED,14,0));base.addState(new int[]{android.R.attr.state_selected},shape(c,SAGE,14,0));base.addState(states[1],shape(c,primary?TEAL:WHITE,14,primary?0:LINE));
         b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x25205c50),base,null));b.setElevation(0);b.setStateListAnimator(null);
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,dp(c,5),0,dp(c,5));b.setLayoutParams(p);

@@ -29,6 +29,16 @@ public final class VehicleControlsTests {
         r.ready();r.v.onInfo(Arrays.copyOf(r.info(),28));check(r.v.lightingGate()==VehicleControls.LightGate.CONFIG_LENGTH,"short configuration does not write a guessed full snapshot");
         r.ready();byte[] noUid=r.info();Arrays.fill(noUid,4,18,(byte)0);r.v.onInfo(noUid);check(r.v.lightingGate()==VehicleControls.LightGate.IDENTITY,"missing configuration identity is explicit");
         r.ready();int replies=r.actions.size();r.v.onControlReply(new byte[]{23,0});check(r.actions.size()==replies&&!r.v.active()&&!r.v.lightReadbackConfirmed(),"raw A7 reply neither sends another action nor proves execution");
+        r.ready();r.v.onTelemetry(new byte[]{42,8,0,0});check(!r.v.setAccess(VehicleControls.AccessSetting.PASSENGER_EASY,1,true),"non-P nonzero speed cannot write access settings");r.now+=2600;check(!r.v.accessWritable(VehicleControls.AccessSetting.PASSENGER_EASY),"stale telemetry blocks access writes");
+        r.ready();byte[] snap=r.info();snap[25]=(byte)0xFF;snap[28]=0;snap[29]=(byte)0xFF;snap[30]=0x40;r.v.onInfo(snap);r.park();
+        check(r.v.lightingAvailable(),"access work keeps 0.7.10 lighting available on the Tesla layout");
+        check(!r.v.setAccess(VehicleControls.AccessSetting.PASSENGER_EASY,2,false),"access layout still explicitly confirmed");
+        check(r.v.setAccess(VehicleControls.AccessSetting.PASSENGER_EASY,2,true)&&r.cmd==0xa3&&r.data[25]==(byte)0xF7&&r.data[29]==(byte)0xFF&&r.data[30]==0x40,"easy-entry write clears stale field bits and keeps siblings");
+        check(!r.v.lightReadbackConfirmed(),"access write does not mark the high-beam readback confirmed");
+        int beforeOpen=r.actions.size();byte[] readback=r.data.clone();r.written();r.v.onInfo(readback);check(r.v.configReadbackConfirmed()&&!r.v.lightReadbackConfirmed()&&!r.v.active()&&r.actions.size()==beforeOpen,"A0 confirms access without an A7 open or lighting flag");
+        r.ready();snap=r.info();snap[0]=7;snap[28]=(byte)0x08;snap[29]=(byte)0xFF;r.v.onInfo(snap);r.park();
+        check(r.v.lightingGate()==VehicleControls.LightGate.HARDWARE&&r.v.accessShown(VehicleControls.AccessSetting.FRONT_BOX_HANDLE)&&!r.v.accessShown(VehicleControls.AccessSetting.CHARGE_DOOR_HANDLE),"0.7.10 still hides lighting on hw7 while the tsl7 frunk timer remains");
+        check(!r.v.setAccess(VehicleControls.AccessSetting.CHARGE_DOOR_HANDLE,1,true)&&r.v.setAccess(VehicleControls.AccessSetting.FRONT_BOX_HANDLE,1,true)&&r.data[29]==(byte)0xE7,"hw7 write replaces only the frunk field");r.written();
         System.out.println("VehicleControlsTests passed: "+checks+" synthetic assertions; no car actuation.");
     }
 }

@@ -29,6 +29,8 @@ public final class LiveVehicleData {
         public boolean diagnosticIdentity(){return id==0x7df||(id>=0x7e0&&id<=0x7ef);}
         public Double averageHz(){return count>1&&lastAt>firstAt?(count-1)*1000.0/(lastAt-firstAt):null;}
         public String visibleHex(boolean optIn){if(!optIn||diagnosticIdentity())return null;StringBuilder out=new StringBuilder();for(byte b:data){if(out.length()>0)out.append(' ');out.append(String.format(Locale.ROOT,"%02X",b&255));}return out.toString();}
+        /** Reference-only (unverified) decode of this frame's known Tesla CAN signals; empty if the ID is unknown or diagnostic. */
+        public List<TeslaCanReference.Signal> referenceSignals(){return TeslaCanReference.decode(id,data);}
     }
     private static int le32(byte[] p,int offset){return(p[offset]&255)|(p[offset+1]&255)<<8|(p[offset+2]&255)<<16|(p[offset+3]&255)<<24;}
     public void onStatus(byte[] p){statusBytes=p==null?0:p.length;status=p!=null&&p.length>=4?new Snapshot(p,clock.now()):null;}
