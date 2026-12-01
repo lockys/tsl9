@@ -30,6 +30,18 @@ python3 scripts/portable_verify.py --model runtime-loop --language both
 
 Windows 使用 `py -3` 取代 `python3`；不連接或刷寫硬體。
 
+`scripts/` 的統一入口是 `scripts/tsl9.py`，依檔名動詞（`verify`、`check`、`audit`、`scan` 等）分群，原腳本不變：
+
+```sh
+python3 scripts/tsl9.py list              # 動詞與腳本數
+python3 scripts/tsl9.py list verify       # 某動詞下的腳本
+python3 scripts/tsl9.py verify publication [參數...]
+python3 scripts/tsl9.py find rf-3534      # 依名稱搜尋
+python3 scripts/tsl9.py run <檔名> [參數...]  # 直接執行 scripts/ 內任一檔
+```
+
+名稱可只打唯一的一段；多支符合時會列出候選。參數與結束碼原樣轉傳。
+
 [重建程式](src/) · [編譯實驗](experiments/) · [分析證據](analysis/) · [原廠 BIN](firmware-downloads/) · [APK／實驗映像](artifacts/)
 
 ## Android 藍牙工具
