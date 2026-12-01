@@ -45,10 +45,10 @@ a_140aa: beq	a1, a5, a_14122
 a_140ae: bltu	a5, a1, a_140dc
 a_140b2: addi	a5, zero, 0x57
 a_140b6: beq	a1, a5, a_1408e
-a_140ba: auipc	a5, 0x1fff8
-a_140be: addi	a5, a5, 0x6da
-a_140c2: auipc	a3, 0x1fff8
-a_140c6: lhu	a3, 0x6d4(a3)
+a_140ba: auipc	a5, %pcrel_hi(s_2000c794)
+a_140be: addi	a5, a5, %pcrel_lo(a_140ba)
+a_140c2: auipc	a3, %pcrel_hi(s_2000c796)
+a_140c6: lhu	a3, %pcrel_lo(a_140c2)(a3)
 	.option rvc
 a_140ca: c.mv	a4, a5
 	.option norvc
@@ -69,8 +69,8 @@ a_140f0: c.mv	a0, a2
 a_140f2: jal	ra, s_92f2
 a_140f6: c.bnez	a0, a_14098
 	.option norvc
-a_140f8: auipc	a0, 0x0
-a_140fc: addi	a0, a0, -0x170
+a_140f8: auipc	a0, %pcrel_hi(s_13f88)
+a_140fc: addi	a0, a0, %pcrel_lo(a_140f8)
 a_14100: jal	ra, s_90b0
 a_14104: jal	ra, s_81aa
 	.option rvc
@@ -133,8 +133,8 @@ a_1417e: c.mv	a0, a2
 a_14180: jal	ra, s_92f2
 	.option norvc
 a_14184: bne	a0, zero, a_14098
-a_14188: auipc	a0, 0x0
-a_1418c: addi	a0, a0, -0x200
+a_14188: auipc	a0, %pcrel_hi(s_13f88)
+a_1418c: addi	a0, a0, %pcrel_lo(a_14188)
 a_14190: jal	ra, s_90b0
 a_14194: jal	ra, s_81aa
 	.option rvc
@@ -161,8 +161,8 @@ a_141bc: addi	a2, zero, 0x12c
 a_141c0: c.li	a3, 0x0
 a_141c2: c.li	a1, 0x0
 	.option norvc
-a_141c4: auipc	a0, 0x0
-a_141c8: addi	a0, a0, -0x3f0
+a_141c4: auipc	a0, %pcrel_hi(s_13dd4)
+a_141c8: addi	a0, a0, %pcrel_lo(a_141c4)
 a_141cc: jal	ra, s_9124
 a_141d0: addi	a2, zero, 0xff
 	.option rvc
@@ -211,8 +211,8 @@ a_1424a: addi	a2, zero, 0x12c
 	.option rvc
 a_1424e: c.li	a1, 0x0
 	.option norvc
-a_14250: auipc	a0, 0x0
-a_14254: addi	a0, a0, -0x2c8
+a_14250: auipc	a0, %pcrel_hi(s_13f88)
+a_14254: addi	a0, a0, %pcrel_lo(a_14250)
 a_14258: jal	ra, s_9124
 	.option rvc
 a_1425c: c.j	a_14098
@@ -333,8 +333,8 @@ a_14358: addi	a2, zero, 0x64
 	.option rvc
 a_1435c: c.li	a1, 0x0
 	.option norvc
-a_1435e: auipc	a0, 0xffff5
-a_14362: addi	a0, a0, 0x2b0
+a_1435e: auipc	a0, %pcrel_hi(s_960e)
+a_14362: addi	a0, a0, %pcrel_lo(a_1435e)
 a_14366: jal	ra, s_9124
 	.option rvc
 a_1436a: c.li	a0, 0x0
@@ -393,8 +393,8 @@ a_143e6: bne	a1, a5, a_14098
 a_143ea: c.li	a5, 0x2
 	.option norvc
 a_143ec: bne	s2, a5, a_14098
-a_143f0: auipc	a0, 0x0
-a_143f4: addi	a0, a0, -0x468
+a_143f0: auipc	a0, %pcrel_hi(s_13f88)
+a_143f4: addi	a0, a0, %pcrel_lo(a_143f0)
 a_143f8: jal	ra, s_90b0
 a_143fc: lbu	a5, 0x0(s0)
 a_14400: lbu	s0, 0x1(s0)
@@ -524,8 +524,8 @@ a_14512: lbu	a5, 0x0(s0)
 a_14516: c.li	a4, 0x4
 	.option norvc
 a_14518: bltu	a4, a5, a_14098
-a_1451c: auipc	a4, 0x6
-a_14520: addi	a4, a4, 0x188
+a_1451c: auipc	a4, %pcrel_hi(s_1a6a4)
+a_14520: addi	a4, a4, %pcrel_lo(a_1451c)
 	.option rvc
 a_14524: c.slli	a5, 0x2
 a_14526: c.add	a5, a4
@@ -547,8 +547,8 @@ a_1454a: c.li	a1, 0x3
 a_1454c: c.mv	a0, s1
 a_1454e: jal	ra, s_13ba6
 	.option norvc
-a_14552: auipc	a5, 0x1fff8
-a_14556: lbu	a5, 0x242(a5)
+a_14552: auipc	a5, %pcrel_hi(s_2000c794)
+a_14556: lbu	a5, %pcrel_lo(a_14552)(a5)
 a_1455a: bne	a5, zero, a_14098
 a_1455e: lui	a5, 0x40
 	.option rvc
@@ -797,8 +797,8 @@ a_14748: c.li	a1, 0x3
 a_1474a: c.mv	a0, s1
 a_1474c: jal	ra, s_13ba6
 	.option norvc
-a_14750: auipc	a5, 0x1fff8
-a_14754: lbu	a5, 0x44(a5)
+a_14750: auipc	a5, %pcrel_hi(s_2000c794)
+a_14754: lbu	a5, %pcrel_lo(a_14750)(a5)
 a_14758: bne	a5, zero, a_14098
 a_1475c: lui	a5, 0x40
 	.option rvc
@@ -1117,8 +1117,8 @@ a_14a20: jal	zero, a_142ee
 a_14a24: c.li	a2, 0x1
 a_14a26: c.li	a1, 0x0
 	.option norvc
-a_14a28: auipc	a0, 0xffff5
-a_14a2c: addi	a0, a0, -0x520
+a_14a28: auipc	a0, %pcrel_hi(s_9508)
+a_14a2c: addi	a0, a0, %pcrel_lo(a_14a28)
 a_14a30: jal	ra, s_94ee
 	.option rvc
 a_14a34: c.li	a1, 0x0
@@ -1147,16 +1147,16 @@ a_14a66: addi	a2, zero, 0x64
 	.option rvc
 a_14a6a: c.li	a1, 0x0
 	.option norvc
-a_14a6c: auipc	a0, 0xffff4
-a_14a70: addi	a0, a0, 0x3ac
+a_14a6c: auipc	a0, %pcrel_hi(s_8e18)
+a_14a70: addi	a0, a0, %pcrel_lo(a_14a6c)
 a_14a74: jal	ra, s_9124
 a_14a78: addi	a2, zero, 0xc8
 	.option rvc
 a_14a7c: c.li	a1, 0x0
 a_14a7e: c.li	a3, 0x0
 	.option norvc
-a_14a80: auipc	a0, 0xffff5
-a_14a84: addi	a0, a0, -0x98
+a_14a80: auipc	a0, %pcrel_hi(s_99e8)
+a_14a84: addi	a0, a0, %pcrel_lo(a_14a80)
 a_14a88: jal	ra, s_9124
 	.option rvc
 a_14a8c: c.li	a2, 0x1
@@ -1189,8 +1189,8 @@ a_14ac2: addi	a2, zero, 0x64
 	.option rvc
 a_14ac6: c.li	a1, 0x0
 	.option norvc
-a_14ac8: auipc	a0, 0xffff4
-a_14acc: addi	a0, a0, 0x350
+a_14ac8: auipc	a0, %pcrel_hi(s_8e18)
+a_14acc: addi	a0, a0, %pcrel_lo(a_14ac8)
 a_14ad0: jal	zero, a_14258
 	.option rvc
 a_14ad4: c.li	a2, 0x2
@@ -1234,8 +1234,8 @@ a_14b28: addi	a2, zero, 0x64
 	.option rvc
 a_14b2c: c.li	a1, 0x0
 	.option norvc
-a_14b2e: auipc	a0, 0xffff5
-a_14b32: addi	a0, a0, -0x520
+a_14b2e: auipc	a0, %pcrel_hi(s_960e)
+a_14b32: addi	a0, a0, %pcrel_lo(a_14b2e)
 a_14b36: jal	zero, a_14258
 a_14b3a: jal	ra, s_12660
 	.option rvc
@@ -1322,8 +1322,8 @@ a_14bfc: addi	a2, zero, 0x64
 	.option rvc
 a_14c00: c.li	a1, 0x0
 	.option norvc
-a_14c02: auipc	a0, 0xffff5
-a_14c06: addi	a0, a0, -0x5f4
+a_14c02: auipc	a0, %pcrel_hi(s_960e)
+a_14c06: addi	a0, a0, %pcrel_lo(a_14c02)
 a_14c0a: jal	ra, s_9124
 	.option rvc
 a_14c0e: c.j	a_14bbc

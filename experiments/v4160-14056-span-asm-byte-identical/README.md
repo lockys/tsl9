@@ -69,17 +69,22 @@ a literal `.4byte/.2byte` with the decoded form in a comment, e.g.
 `a_14094: .4byte 0xbb7f50ef /* jal ra, 0x9c4a */`. A literal is byte-exact but frozen: move any
 earlier instruction and the offset no longer reaches `0x9c4a`.
 
-`symbolize_span.py` rewrites those into real symbolic jumps:
+`symbolize_span.py` rewrites the hardcoded references into symbolic ones:
 
-- **119** `.4byte` external jumps → `jal ra, s_<target>` (56 distinct external symbols).
-- The **1** compressed external jump (`c.jal 0x14cc8`) is **kept literal** — an ABS/compressed
-  jump's ±2 KB displacement can't be resolved at assemble time (same reason the originals were
-  literals). Documented, not converted.
+- **119** `.4byte` external jumps → `jal ra, s_<target>`.
+- **17** `auipc`/lo PC-relative data-pointer pairs → `auipc rd, %pcrel_hi(s_<target>)` +
+  `<lo> … %pcrel_lo(<auipc-label>)` (the `%pcrel_lo` references the auipc's own label). These are
+  the absolute pointers into RAM (`0x2000C794/96`) and image/ROM data (`0x13F88`, `0x13DD4`,
+  `0x1A6A4` = the B0 vehicle-status jump-table base, `0x8E18/960E/9508/99E8`).
+- **64** distinct external symbols in total (some targets are shared by a jump and a pointer).
+- The **1** compressed external jump (`c.jal 0x14cc8`) is **kept literal** — a compressed jump's
+  ±2 KB displacement can't be resolved at assemble time (same reason the originals were literals).
+  This is the only remaining hardcoded reference in the span; documented, not converted.
 - External targets are supplied at **link time** via `externals.defsym`
   (`ld.lld @externals.defsym`), NOT as in-`.S` `.set`/ABS symbols. An ABS symbol would be resolved
   by the assembler against the section-local (0-based) PC and emit no relocation → wrong
-  displacement; leaving them undefined makes the assembler emit `R_RISCV_JAL`, which lld resolves
-  against the final `0x14056`-based address.
+  displacement; leaving them undefined makes the assembler emit `R_RISCV_JAL` / `R_RISCV_PCREL_*`,
+  which lld resolves against the final `0x14056`-based address.
 
 ### Verification (`verify-sym.sh <llvm-bin-dir> <ID-2966-V4.1.60-decoded.bin>`)
 
@@ -89,18 +94,17 @@ earlier instruction and the offset no longer reaches `0x9c4a`.
   span). So symbolization does not change the firmware; the official zero-opaque build (which uses
   the `src/native/receive/*.inc` fragments, not this file) still reproduces `0ee64183…` unchanged.
 - **Part B — modifiability:** inserting one `c.nop` mid-function links cleanly to **3126 bytes**;
-  the first external jump, shifted `0x14094`→`0x14096`, **still targets `0x9c4a`**, and intra-span
-  branches now point at the shifted `a_1408e` label (`0x14090`). All jumps auto-recomputed →
-  `B: INSERT+2 LINKS …`.
+  the first external jump, shifted `0x14094`→`0x14096`, **still targets `0x9c4a`** (`B: … jumps
+  auto-adjusted`); and the B0 jump-table pointer (`auipc a4`), whose `addi` immediate recomputed
+  `0x188`→`0x186` across the shift, **still resolves to `0x1A6A4`** (`B: auipc data pointer still
+  -> 0x1A6A4 …`). Both control flow and data pointers auto-adjust.
 
-### Scope / caveats (bounded next steps)
+### Scope / caveats
 
-- This PoC symbolizes **control flow** only (the plan's 「分支偏移／跳表」). The span has **no data
-  jump tables**.
-- **17 `auipc`/`addi` PC-relative pairs** that form absolute RAM data pointers (`0x2000xxxx`) are
-  **not yet symbolized**; after a shift they would point wrong. Converting them to
-  `%pcrel_hi(sym)/%pcrel_lo` against absolute RAM symbols is the next bounded sub-task.
-- The inserted-variant image is a **mechanism proof, not a functional image** (the 17 pairs + the
-  1 literal `c.jal` would still need handling for a real edit). Semantics, hardware behaviour and
-  flashability remain unproved. Offline static only; the BIN was never executed, no hardware
-  accessed.
+- The span's hardcoded references are now fully symbolized **except the 1 compressed `c.jal`**
+  (kept literal; documented above). The span has **no data jump tables** (the dispatcher uses
+  compare-branch ladders).
+- The inserted-variant image is a **mechanism proof, not a functional image** — a real edit would
+  still need to preserve the 1 literal `c.jal` and whatever register/ABI contracts the shifted code
+  depends on. Semantics, hardware behaviour and flashability remain unproved. Offline static only;
+  the BIN was never executed, no hardware accessed.

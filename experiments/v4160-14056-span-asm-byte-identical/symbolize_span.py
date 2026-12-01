@@ -19,9 +19,16 @@ existing a_<addr> labels. Result:
   * default build: byte-identical to the original span (proved by verify-sym.sh)
   * after inserting an instruction: every symbolic jump auto-recomputes
 
-NOTE (scope): this PoC symbolizes CONTROL FLOW only (the plan's "分支偏移/跳表").
-The 17 auipc/addi PC-relative data-pointer pairs (RAM 0x2000xxxx) are left as-is
-and are the next, bounded sub-task; they are listed in the generated report.
+It also symbolizes the 17 auipc/lo PC-relative data-pointer pairs: each
+
+    a_140ba: auipc a5, 0x1fff8
+    a_140be: addi  a5, a5, 0x6da      # -> absolute 0x2000c794
+
+becomes a %pcrel_hi/%pcrel_lo pair against a link-time symbol, so the pointer
+auto-recomputes when code shifts (same mechanism as the jumps):
+
+    a_140ba: auipc a5, %pcrel_hi(s_2000c794)
+    a_140be: addi  a5, a5, %pcrel_lo(a_140ba)
 
 Offline static transform only; no hardware, no execution.
 """
@@ -78,6 +85,57 @@ def main() -> int:
         out.append('%s %s' % (m['lbl'], body))
         converted += 1
 
+    # --- auipc/lo PC-relative data pointers -> %pcrel_hi/%pcrel_lo -------------
+    # An auipc rd,HI followed by a lo instruction using rd (addi rd2,rd,LO or a
+    # load/store with LO(rd)) forms an absolute pointer: target = pc + (HI<<12) +
+    # sign12(LO). Rewrite to %pcrel_hi(s_<target>) / %pcrel_lo(<auipc-label>) so
+    # the pointer auto-recomputes after a shift. s_<target> is link-time --defsym
+    # (same reason as the jumps: an ABS .set would be resolved assemble-time).
+    AUIPC = re.compile(r'^(?P<lbl>a_[0-9a-f]+):\s*auipc\s+(?P<rd>\w+),\s*'
+                       r'(?P<hi>0x[0-9a-f]+|\d+)\s*$')
+    def lo_addi(R): return re.compile(
+        r'^(?P<lbl>a_[0-9a-f]+):\s*(?P<mn>addi)\s+(?P<rd2>\w+),\s*%s,\s*'
+        r'(?P<imm>-?0x[0-9a-f]+|-?\d+)\s*$' % R)
+    def lo_mem(R): return re.compile(
+        r'^(?P<lbl>a_[0-9a-f]+):\s*(?P<mn>lw|lh|lhu|lb|lbu|sw|sh|sb|flw|jalr)\s+'
+        r'(?P<rd2>\w+),\s*(?P<imm>-?0x[0-9a-f]+|-?\d+)\((?P<base>%s)\)\s*$' % R)
+    def s12(v): return v - 0x1000 if (v & 0x800) else v
+    auipc_pairs = 0
+    consumed: set[int] = set()
+    n = len(out)
+    for i in range(n):
+        ma = AUIPC.match(out[i])
+        if not ma:
+            continue
+        rd = ma['rd']
+        hi = int(ma['hi'], 16) if ma['hi'].startswith('0x') else int(ma['hi'])
+        pc = int(ma['lbl'][2:], 16)
+        lo = kind = None
+        for j in range(i + 1, min(i + 7, n)):
+            if j in consumed:
+                continue
+            mj = lo_addi(rd).match(out[j]) or lo_mem(rd).match(out[j])
+            if mj:
+                lo, kind, loj = mj, mj['mn'], j
+                break
+            if re.match(r'^a_[0-9a-f]+:\s*\w+\s+%s,' % rd, out[j]):
+                break   # rd overwritten before any lo use -> not a pointer pair
+        if lo is None:
+            continue
+        imm = int(lo['imm'], 16) if 'x' in lo['imm'] else int(lo['imm'])
+        target = (pc + (hi << 12) + s12(imm & 0xfff)) & 0xffffffff
+        sym = 's_%x' % target
+        externals[target] = None
+        out[i] = '%s: auipc\t%s, %%pcrel_hi(%s)' % (ma['lbl'], rd, sym)
+        if kind == 'addi':
+            out[loj] = '%s: addi\t%s, %s, %%pcrel_lo(%s)' % (
+                lo['lbl'], lo['rd2'], rd, ma['lbl'])
+        else:
+            out[loj] = '%s: %s\t%s, %%pcrel_lo(%s)(%s)' % (
+                lo['lbl'], lo['mn'], lo['rd2'], ma['lbl'], lo['base'])
+        consumed.add(loj)
+        auipc_pairs += 1
+
     # External jump targets are defined at LINK time (ld.lld --defsym), NOT in the .S.
     # An in-.S `.set`/ABS symbol would be resolved at assemble time against the
     # section-local (0-based) PC and emit no relocation, giving the wrong
@@ -87,8 +145,8 @@ def main() -> int:
         '\n'.join('--defsym=%s=0x%x' % (sym_for(t), t) for t in sorted(externals)) + '\n',
         encoding='utf-8')
     OUT.write_text('\n'.join(out) + '\n', encoding='utf-8')
-    print('converted_jumps=%d kept_literal=%d external_symbols=%d' %
-          (converted, kept, len(externals)))
+    print('converted_jumps=%d kept_literal=%d auipc_pairs=%d external_symbols=%d' %
+          (converted, kept, auipc_pairs, len(externals)))
     return 0
 
 if __name__ == '__main__':

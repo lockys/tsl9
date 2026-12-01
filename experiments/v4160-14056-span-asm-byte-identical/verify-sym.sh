@@ -33,7 +33,26 @@ PY
 "$TOOL/llvm-objcopy" -O binary --only-section=.text "$D/d.elf" "$D/d.bin"
 SZ=$(wc -c < "$D/d.bin")
 [ "$SZ" = 3126 ] || { echo "B: unexpected demo size $SZ"; exit 1; }
-# the first external jal must still target 0x9c4a after the +2 shift
 "$TOOL/llvm-objdump" -d --no-show-raw-insn "$D/d.elf" > "$D/d.dis"
+# B1: the first external jal must still target 0x9c4a after the +2 shift
 N=$(grep -c "jal	0x9c4a" "$D/d.dis" || true)
 [ "$N" -ge 1 ] && echo "B: INSERT+2 LINKS (3126 bytes); external jal still -> 0x9c4a, jumps auto-adjusted"
+# B2: the B0 jump-table pointer (auipc a4 %pcrel) must still resolve to 0x1A6A4
+python3 - "$D/d.dis" <<'PY'
+import re,sys
+L=open(sys.argv[1]).read().splitlines()
+def val(x): return int(x,16) if x.startswith('0x') else int(x)
+for i,l in enumerate(L):
+    m=re.match(r'\s*([0-9a-f]+):\s*auipc\s+a4,\s*(0x[0-9a-f]+)',l)
+    if not m: continue
+    pc=int(m.group(1),16); hi=val(m.group(2))
+    for l2 in L[i+1:i+6]:
+        m2=re.match(r'\s*[0-9a-f]+:\s*addi\s+a4, a4,\s*(-?0x[0-9a-f]+)',l2)
+        if m2:
+            lo=int(m2.group(1),16)
+            t=(pc+(hi<<12)+lo)&0xffffffff
+            if t==0x1a6a4:
+                print('B: auipc data pointer still -> 0x1A6A4 (B0 jump table), %%pcrel auto-adjusted'); sys.exit(0)
+            break
+sys.exit('B2 FAIL: B0 jump-table pointer not preserved')
+PY
