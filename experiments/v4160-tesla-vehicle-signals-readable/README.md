@@ -26,22 +26,28 @@ C0 diagnostic stream: `C0 01` receive-all, `C0 FFFF <ids>` filter, `C0 00` stop;
 frames carry `id = bytes[0..1]`, then ≤8 data bytes (HARDWARE-LOG-PROTOCOL.md).
 | control commands | A7=167 door lock 22 / unlock 23; seat 26-29 & 12-15; stop 16; A3 byte30 bit6 high-beam strobe | VEHICLE-CONTROLS (BLE payloads, not CAN frames) |
 
-## B. Tesla vehicle-bus CAN signals (reference, from flipper-tesla-fsd / opendbc)
-Vehicle-state readouts that correspond to the concepts in A:
-| CAN ID | Signal (name) | Bit layout (per fsd_handler.h) | Concept |
+## B. Tesla vehicle-bus CAN signals (reference only)
+Sourced from public Tesla-CAN projects — `hypery11/flipper-tesla-fsd` and
+`tuncasoftbildik/tesla-can-mod` — both compiled from the community DBCs **commaai/opendbc**,
+**joshwardell/model3dbc**, **onyx-m2/onyx-m2-dbc**. Both are **different, direct-CAN devices**
+(Flipper / ESP32 on the diagnostic port), not the TSL9 BLE module. Vehicle-state readouts that
+correspond to the concepts in A:
+| CAN ID | Signal (name) | Bit layout | Concept |
 |---|---|---|---|
-| 0x132 | `DI_vehicleSpeed` | bit12, len12, factor 0.08, offset -40 | speed ↔ `vehicle_speed_raw` |
-| 0x132 | `DI_uiSpeed` | bit24, len8 | UI speed |
-| 0x229 | SCCM gear / drive state | — | gear ↔ `vehicle_gear` |
-| 0x118 | SCCM_parkButtonStatus | byte2 bits 1:0 | Park |
-| 0x292 | `BMS_socUI` | bit10, factor 0.1% | SoC ↔ `soc_ui` |
-| 0x33A | car SoC | — | SoC (UI) |
-| 0x3F5 | VCFRONT_lighting / `VCFRONT_hazardLightRequest` | byte0 bits 7:4 | lights ↔ high-beam strobe |
+| 0x257 | `DI_vehicleSpeed` (DI_SPEED) | — | speed ↔ `vehicle_speed_raw` |
+| 0x132 | `DI_vehicleSpeed` / `BMS_hvBusStatus` (pack V/I, packVoltage bits0-15 ×0.01V) | bit12 l12 ×0.08 -40 | speed / pack HV |
+| 0x229 / 0x118 | SCCM gear / `SCCM_parkButtonStatus` | byte2 bits1:0 | gear ↔ `vehicle_gear` / Park |
+| 0x292 | `BMS_socUI` | bits 10-19, factor 0.1% | SoC ↔ `soc_ui` (bit layout cross-confirmed by both repos) |
+| 0x33A | `UI_ratedConsumption` / car SoC | bits 32-41 ×0.625 | SoC / consumption |
+| 0x312 | `BMS_thermalStatus` (packTMin bits44-52 ×0.25 -25) | — | battery thermal |
+| 0x212 | `BMS_status` (precondition flags) | — | preconditioning |
+| 0x3F5 | VCFRONT_lighting / `VCFRONT_hazardLightRequest` | byte0 bits7:4 | lights ↔ high-beam strobe |
 | 0x249 | SCCM_highBeamStalk / turnIndicator / washWipe | bit12 l2 / bit16 l3 / bit14 l2; CRC `(0x49+0x02+d1+d2)&0xFF` | stalk/lights |
 | 0x129 | steering angle | — | steering (Live tab) |
 | 0x318 | OTA state | — | update status |
 | 0x370 | EPAS `handsOnLevel` ("nag killer") | NAG_TORQUE_RAW 1870..2230 | AP nag — closest to "do-not-disturb", **unrelated to TSL9 免打擾** |
-| 0x3FD / 0x3F8 / 0x331 / 0x7FF | DAS/GTW autopilot & config (FSD) | mux/bit layouts in header | FSD-specific; no TSL9 correspondence |
+| 0x399 | `ISA_chime` (chime suppression) | — | chime — also a "quiet"-type FSD feature, not TSL9 免打擾 |
+| 0x3FD / 0x3F8 / 0x331 / 0x7FF | DAS/GTW autopilot & config (FSD; AP_CONTROL nag bit19, FSD bits46/60) | mux/bit layouts | FSD-specific; no TSL9 correspondence |
 
 ## 免打擾 / Do Not Disturb
 There is **no Tesla CAN "Do Not Disturb" signal** in the reference. TSL9's 免打擾 is an
