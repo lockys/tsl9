@@ -1,0 +1,5 @@
+{
+ "cases": 50000,
+ "0xB1B6": "v=[gp+198]; if !(v&0x80) ret; nv=v&0x7f; [gp+198]=nv; nv<=1->rec[3]=(rec[3]&~0x1C)|((nv&7)<<2); nv==2->|0x18; rec[9]+=16; rec[10]=checksum_ed00(rec,7); tail 0x12A08(rec)",
+ "0xB220": "[gp+198]=(((([gp+198]&0x7f)+1)%3)|0x80); tail 0x9454(1)"
+}
