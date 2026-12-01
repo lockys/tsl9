@@ -1,4 +1,6 @@
-# TSL9 硬體工具 0.7.11-test
+# TSL9 硬體工具 0.7.12-test
+
+0.7.12-test 以 0.7.11-test 為底，新增「特斯拉硬體與 CAN 詳細資訊」彙整報告與即時 CAN 的參考訊號解碼（opt-in、一律標示 reference/unverified，不解碼診斷 ID、未知 ID 不猜）。詳見 [TESLA-CAN-DECODE.md](TESLA-CAN-DECODE.md)。versionCode 21，可蓋過 0.7.11（20）。模組只轉發原始 CAN、不做解碼，故這些名稱僅為對照輔助。
 
 0.7.11-test 以 0.7.10-test 為底，新增三個便利進出 A3 設定。versionCode 20，可蓋過 0.7.10（19）與誤裝的 0.7.2（11）。不會立即開蓋或開門。真車尚未驗證。燈光在硬體 byte 7 的既有隱藏規則保持不變。
 

@@ -44,7 +44,11 @@ public final class TeslaCanReference {
 
     private static final String DBC = "opendbc/model3dbc/onyx-m2";
     private static final Map<Integer, List<Def>> KNOWN = new HashMap<>();
-    private static void add(int id, Def d) { KNOWN.computeIfAbsent(id, k -> new ArrayList<>()).add(d); }
+    private static void add(int id, Def d) {   // minSdk 23: avoid Map.computeIfAbsent (API 24)
+        List<Def> list = KNOWN.get(id);
+        if (list == null) { list = new ArrayList<>(); KNOWN.put(id, list); }
+        list.add(d);
+    }
     static {
         // Little-endian (Intel) bit numbering: startBit = byte*8 + bitInByte.
         add(0x292, new Def("BMS_socUI", 10, 10, 0.1, 0, false, "%", DBC));          // both repos agree
