@@ -54,4 +54,26 @@ while an unmodified build stays byte-identical. Together with the gapless proof 
 auto-adjust demo, the source spans are now insert-tolerant at the layout level — without any
 per-section address pinning.
 
-Offline static only; no execution, no hardware; nothing here is flashable.
+## Capstone: end-to-end insertion on the anchored layout
+
+`anchored-insert-capstone.py <llvm-bin-dir> <spans-build-dir>` closes the loop. It builds the
+anchored layout (baseline == `selected_linked_sha256`), then inserts **one 2-byte instruction**
+(a `c.nop` in its own section) into span2 and re-links:
+
+```
+baseline anchored: bytes=73676 sha=6b500560…  OK
+inserted  : total_bytes=73678 (base+2=73678) downstream_shifted_+2=True/1847 syms
+            span1_addrs_fixed=True span1_refs_recomputed=True
+CAPSTONE PASS: insert 1 instruction -> link resolves; 1847 downstream sections auto-shifted +2;
+               span1 addresses fixed with its cross-refs to span2 auto-recomputed;
+               unmodified baseline byte-identical (6b500560)
+```
+
+This is the stage-3 goal demonstrated end to end on the real 73.7KB source build: **don't modify ->
+byte-identical to the firmware; insert one instruction -> the link resolves and every downstream
+address auto-adjusts** (1847 tagged symbols move exactly +2; span1 stays put but its calls/branches
+into span2 recompute). No per-section address was pinned; the addresses fall out of section order +
+sizes from the span base.
+
+Offline static only; no execution, no hardware; nothing here is flashable; semantics and
+flashability remain unproved.
