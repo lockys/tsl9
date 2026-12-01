@@ -1,5 +1,11 @@
 # Tesla vehicle-signal naming reference (免打擾/車控相關) — grounded mapping
 
+> **Status (2026-12-01): accepted as the final grounding.** Per the user's decision, this
+> evidence-based mapping (column A in-repo TSL9 evidence; column B community-DBC reference) is the
+> intended endpoint for "特斯拉相關 CAN signal 可讀化". No live `latest-hardware.jsonl` capture is
+> required; the firmware forwards/aggregates CAN rather than DBC-decoding it, so raw-ID↔signal
+> precision beyond this stays reference-only by design.
+
 Goal "完全可讀化 / 特斯拉相關 CAN signal 可讀化 / 基於硬體規格". This names the vehicle fields
 the TSL9 module surfaces and maps them to Tesla vehicle-bus CAN signals, keeping two clearly
 separated sources:
