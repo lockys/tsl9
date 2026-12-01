@@ -1,4 +1,6 @@
-# TSL9 硬體工具 0.7.12-test
+# TSL9 硬體工具 0.7.13-test
+
+0.7.13-test 以 0.7.12-test 為底，整體介面改為暗色（dark mode）：深色底、亮青綠強調色、深色卡片與狀態列／導覽列，維持既有版面與對比。versionCode 22，可蓋過 0.7.12（21）。功能不變。
 
 0.7.12-test 以 0.7.11-test 為底，新增「特斯拉硬體與 CAN 詳細資訊」彙整報告與即時 CAN 的參考訊號解碼（opt-in、一律標示 reference/unverified，不解碼診斷 ID、未知 ID 不猜）。詳見 [TESLA-CAN-DECODE.md](TESLA-CAN-DECODE.md)。versionCode 21，可蓋過 0.7.11（20）。模組只轉發原始 CAN、不做解碼，故這些名稱僅為對照輔助。
 
