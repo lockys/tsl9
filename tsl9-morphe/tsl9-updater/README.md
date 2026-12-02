@@ -17,7 +17,15 @@
 
 0.7.9 的 BLE 硬體記錄可辨識候選 \`T9D\` 版本 1 的 12-byte 診斷 payload，匯出核心識別值及未驗證來源標記；沒有收到時記錄 \`not_received\`。這只支援已完整解碼的應用層封包，並非對任意 BLE 通知串流作重組，也不發送診斷命令。現有韌體與診斷元件尚未整合，未經實體裝置驗證；診斷元件不可刷寫。
 
-APK：[`TSL9-Updater-0.7.2-test.apk`](../artifacts/tsl9-updater/TSL9-Updater-0.7.2-test.apk)。獨立套件 `dev.tsl9.morphe.test`；debug 簽章供本機測試。原始 APK 分析見 [REA 報告](../artifacts/firmware-trace/REPORT.zh-TW.md)。0.3 的原廠流程對照與保留差異見 [OEM-ALIGNMENT.md](OEM-ALIGNMENT.md)。
+**0.7.16-test APK（本機測試版）**。在 Windows 從此目錄執行 `.uild.ps1`，產物會寫到 `../artifacts/tsl9-updater/TSL9-Updater-0.7.16-test.apk`。APK 不隨 Git 原始碼分發。安裝前可用 `Get-FileHash -Algorithm SHA256` 核對手上的檔案。不同環境重建的 APK 可能使用不同的 debug 簽章，雜湊也可能不同。
+
+2026-12-02 核對的本機 APK 為 1,441,797 bytes，套件 `dev.tsl9.morphe.test`，versionCode 25，APK 簽章驗證通過。SHA-256 為 `80035a110c55d34bd1bace93da420b9f69faf576b83a542e955fa5809fe75b2e`。
+
+同日執行 `.	est.ps1 -SkipOemReference`，10 組 JVM 測試通過，其中車控設定 53 項、Tesla CAN 參考解碼 13 項。Android debug APK、測試 APK 建置及 lint 也通過。此輪沒有執行 Android 裝置測試或原廠 JS 差異比對，也沒有連接實體模組。A0 讀回可以驗證設定值，不能代替功能效果驗證。
+
+下方為歷史版本驗證紀錄。
+
+原始 APK 分析見 [REA 報告](../artifacts/firmware-trace/REPORT.zh-TW.md)。0.3 的原廠流程對照與保留差異見 [OEM-ALIGNMENT.md](OEM-ALIGNMENT.md)。
 
 0.7.2依原廠實際設定流程移除燈光快捷額外的檔位／車速回報條件，並顯示完整設定、layout及新鮮度等停用原因。解鎖完整封包與原廠相同，保留A7/23並新增傳送完成與原始回覆診斷；解鎖不等於彈開車門，實車無效原因尚待新版log確認。座椅指令與停止機制保留。見 [原廠車控對照](OEM-BODY-ALIGNMENT.md)。
 
