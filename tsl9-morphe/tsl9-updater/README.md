@@ -1,4 +1,6 @@
-# TSL9 硬體工具 0.7.13-test
+# TSL9 硬體工具 0.7.16-test
+
+0.7.16-test 以 0.7.13-test 為底，新增**資料化的原廠模組設定**：由原廠 App（解包 `app-service.js`）`pages/set/set.js` 解出的 39 項設定（`OemSettings.java`），車控頁「原廠模組設定」清單依模組硬體型號過濾顯示，每項寫完整 76-byte A3 設定、只改目標欄位、A0 讀回確認。versionCode 25。**更正**：0.7.14/0.7.15 曾把 `led`（byte27.4 LED開關）、`time`（byte27.0-3 滾輪操作時間）、`BLEPWR`（byte31 藍牙信號強度）誤標為「免打擾」，本版以正確名稱/選項取代。詳見 [OEM-SETTINGS-MAP.md](OEM-SETTINGS-MAP.md)。實際模組效果仍需當面驗證。
 
 0.7.13-test 以 0.7.12-test 為底，整體介面改為暗色（dark mode）：深色底、亮青綠強調色、深色卡片與狀態列／導覽列，維持既有版面與對比。versionCode 22，可蓋過 0.7.12（21）。功能不變。
 

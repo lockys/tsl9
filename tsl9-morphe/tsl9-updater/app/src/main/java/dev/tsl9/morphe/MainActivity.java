@@ -21,9 +21,9 @@ import java.util.*;
 public final class MainActivity extends Activity implements BleClient.Events,OtaSession.Listener {
     private final Handler handler=new Handler(Looper.getMainLooper());
     private BleClient ble;private OtaSession ota;private BluetoothDevice selected;private int reconnects;
-    private VehicleControls car;private TabHost tabs;private CheckBox lightLayout,accessLayout;private LiveVehicleData liveData;private LivePanel livePanel;
+    private VehicleControls car;private TabHost tabs;private CheckBox lightLayout,accessLayout,oemLayout;private LiveVehicleData liveData;private LivePanel livePanel;
     private TextView versionView,carVersionView,carReadiness,carStatus,lightStatus;private DeviceInfoSnapshot versionInfo;
-    private Button pressedSeat,versionButton,carVersionButton,carRefreshButton,seatStop,lightOn,lightOff;private Button[] accessButtons;private long lastCarPoll,lastCarInfoPoll;private boolean closeVehicleAfterStop;private String lastCarGate="",lastLightGate="";
+    private Button pressedSeat,versionButton,carVersionButton,carRefreshButton,seatStop,lightOn,lightOff;private Button[] accessButtons,oemButtons;private long lastCarPoll,lastCarInfoPoll;private boolean closeVehicleAfterStop;private String lastCarGate="",lastLightGate="";
     private ScrollView settingsPage;private BluetoothPasswordStore passwords;private TextView savedPasswordStatus,settingsStatus;private Button forgetPasswordButton;
     private final ArrayList<Button> carButtons=new ArrayList<>();
     private LinearLayout captureDetails,driverPad,passengerPad;private TextView headerConnection;private Button driverSelector,passengerSelector;private int selectedSeat;
@@ -196,6 +196,10 @@ public final class MainActivity extends Activity implements BleClient.Events,Ota
         VehicleControls.AccessSetting[] settings=VehicleControls.AccessSetting.values();accessButtons=new Button[settings.length];
         for(int i=0;i<settings.length;i++){VehicleControls.AccessSetting setting=settings[i];Button row=button(s(settingTitle(setting)),()->chooseAccess(setting));row.setContentDescription(s(settingTitle(setting)));access.addView(row);accessButtons[i]=row;}
         AppUi.disclosure(this,body,s(R.string.car_access),access);
+        LinearLayout oem=AppUi.column(this);oemLayout=new CheckBox(this);oemLayout.setText(s(R.string.car_oem_layout));oemLayout.setOnCheckedChangeListener((v,on)->refresh());oem.addView(oemLayout);oem.addView(text(s(R.string.car_oem_help),13,MUTED));
+        oemButtons=new Button[OemSettings.ALL.length];
+        for(int i=0;i<OemSettings.ALL.length;i++){OemSettings.S st=OemSettings.ALL[i];Button row=button(st.name,()->chooseOem(st));row.setContentDescription(st.name);oem.addView(row);oemButtons[i]=row;}
+        AppUi.disclosure(this,body,s(R.string.car_oem),oem);
         body.addView(text(s(R.string.car_help),13,MUTED));
         LinearLayout details=AppUi.column(this);details.addView(text(s(R.string.car_seat_help),13,MUTED));details.addView(button(s(R.string.car_connect_tab),()->tabs.setCurrentTabByTag("tools")));carVersionButton=button(s(R.string.version_read),this::requestInfo);details.addView(carVersionButton);carVersionView=text(s(R.string.version_not_read),13,MUTED);carVersionView.setTextIsSelectable(true);details.addView(carVersionView);carRefreshButton=button(s(R.string.car_read_status),this::requestCarStatus);details.addView(carRefreshButton);AppUi.disclosure(this,body,s(R.string.ui_module_details),details);return scroll;
     }
@@ -235,6 +239,16 @@ public final class MainActivity extends Activity implements BleClient.Events,Ota
         String label=s(enabled?R.string.car_light_on:R.string.car_light_off);
         new AlertDialog.Builder(this).setTitle(label).setMessage(s(R.string.car_light_confirm,label)).setNegativeButton(s(R.string.cancel),null).setPositiveButton(s(R.string.car_send),(dialog,which)->{if(carReady()&&ble.idle()&&lightLayout.isChecked()&&Arrays.equals(identity,Arrays.copyOfRange(info,4,18)))car.setBlinkHighBeam(enabled,true);}).show();
     }
+    private boolean oemWritable(OemSettings.S s){return carReady()&&ble.idle()&&oemLayout.isChecked()&&car.oemWritable(s);}
+    private int oemOptionIndex(OemSettings.S s){int v=car.oemValue(s);for(int i=0;i<s.store.length;i++)if(s.store[i]==v)return i;return -1;}
+    private void chooseOem(OemSettings.S s){
+        if(!oemWritable(s))return;byte[] identity=Arrays.copyOfRange(info,4,18);
+        new AlertDialog.Builder(this).setTitle(s.name).setItems(s.optionNames,(dialog,which)->confirmOem(s,which,identity)).setNegativeButton(s(R.string.cancel),null).show();
+    }
+    private void confirmOem(OemSettings.S s,int optionIndex,byte[] identity){
+        if(!oemWritable(s)||optionIndex<0||optionIndex>=s.store.length||!Arrays.equals(identity,Arrays.copyOfRange(info,4,18)))return;
+        new AlertDialog.Builder(this).setTitle(s.name).setMessage(s(R.string.car_access_confirm,s.name,s.optionNames[optionIndex])).setNegativeButton(s(R.string.cancel),null).setPositiveButton(s(R.string.car_send),(dialog,which)->{if(oemWritable(s)&&Arrays.equals(identity,Arrays.copyOfRange(info,4,18)))car.setOem(s,s.store[optionIndex],true);}).show();
+    }
     private int settingTitle(VehicleControls.AccessSetting setting){
         switch(setting){case PASSENGER_EASY:return R.string.car_access_easy;case FRONT_BOX_HANDLE:return R.string.car_access_frunk;case CHARGE_DOOR_HANDLE:return R.string.car_access_charge;}throw new IllegalArgumentException("access setting");
     }
@@ -261,6 +275,7 @@ public final class MainActivity extends Activity implements BleClient.Events,Ota
         carRefreshButton.setEnabled(canReadVehicle());
         lightOn.setEnabled(ready&&ble.idle()&&lightLayout.isChecked()&&car.lightingAvailable()&&!car.blinkHighBeam());
         lightOff.setEnabled(ready&&ble.idle()&&lightLayout.isChecked()&&car.lightingAvailable()&&car.blinkHighBeam());
+        if(oemButtons!=null){oemLayout.setEnabled(!busy);for(int i=0;i<oemButtons.length;i++){OemSettings.S st=OemSettings.ALL[i];boolean shown=car.oemShown(st);oemButtons[i].setVisibility(shown?View.VISIBLE:View.GONE);int oi=oemOptionIndex(st);String cur=oi<0?s(R.string.car_access_unknown):st.optionNames[oi];oemButtons[i].setText(s(R.string.car_access_current,st.name,cur));oemButtons[i].setEnabled(shown&&oemWritable(st));}}
         if(accessButtons!=null){accessLayout.setEnabled(!busy);VehicleControls.AccessSetting[] accessSettings=VehicleControls.AccessSetting.values();
         for(int i=0;i<accessButtons.length;i++){boolean shown=car.accessShown(accessSettings[i]);accessButtons[i].setVisibility(shown?View.VISIBLE:View.GONE);int value=car.accessValue(accessSettings[i]);String current=value<0||value>accessSettings[i].max?s(R.string.car_access_unknown):accessOption(accessSettings[i],value);String label=s(R.string.car_access_current,s(settingTitle(accessSettings[i])),current);accessButtons[i].setText(label);accessButtons[i].setContentDescription(label);accessButtons[i].setEnabled(shown&&accessWritable(accessSettings[i]));}}
         putText(lightStatus,lightingStatus(ready));
@@ -311,7 +326,7 @@ public final class MainActivity extends Activity implements BleClient.Events,Ota
         Button b=button(name+" · "+rssi+" dBm",()->{if(ota.active()||hardware.active()||captureStopping||car.active())return;selected=d;reconnects=0;clearIdentity();ble.connect(d);refresh();});deviceList.addView(b);
     }
     @Override public void state(String text){if(destroyed)return;status.setText(text);refresh();}
-    private void clearIdentity(){authGeneration++;authPending=false;authSent=false;closeVehicleAfterStop=false;car.transportLost();liveData.clear();versionInfo=null;if(lightLayout!=null)lightLayout.setChecked(false);if(accessLayout!=null)accessLayout.setChecked(false);displayVersions();info=null;passwordAccepted=false;passwordRequired=false;if(match!=null)match.setChecked(false);if(hw20!=null&&!ota.active())hw20.setChecked(false);deviceInfo.setText(s(R.string.info_not_ready));refresh();}
+    private void clearIdentity(){authGeneration++;authPending=false;authSent=false;closeVehicleAfterStop=false;car.transportLost();liveData.clear();versionInfo=null;if(lightLayout!=null)lightLayout.setChecked(false);if(accessLayout!=null)accessLayout.setChecked(false);if(oemLayout!=null)oemLayout.setChecked(false);displayVersions();info=null;passwordAccepted=false;passwordRequired=false;if(match!=null)match.setChecked(false);if(hw20!=null&&!ota.active())hw20.setChecked(false);deviceInfo.setText(s(R.string.info_not_ready));refresh();}
     @Override public void ready(){log("SESSION ready; request A0 device info");requestInfo();refresh();}
     private void requestInfo(){if(authPending||!ble.ready()||car.active()||(ota.active()&&!ota.waitingBoot()))return;lastCarInfoPoll=SystemClock.elapsedRealtime();ble.send(0xa0,new byte[0],()->log("A0 request sent"));}
     private void passwordDialog(){
@@ -343,9 +358,9 @@ public final class MainActivity extends Activity implements BleClient.Events,Ota
             else{authPending=false;authGeneration++;passwordAccepted=false;passwordRequired=true;car.setAvailable(false);car.cancel();if(hardware.active())stopHardware("auth_required",false);log(result==255?"AUTH password required":"AUTH rejected; no automatic retries");if(ota.active()&&!ota.waitingBoot())ota.fail(s(R.string.auth_changed));state(result==255?s(R.string.auth_required):s(R.string.auth_rejected));}refresh();return;
         }
         if(packet.command==0xa0){
-            if(packet.payload.length<18){info=null;versionInfo=null;car.onInfo(packet.payload);match.setChecked(false);if(lightLayout!=null)lightLayout.setChecked(false);if(accessLayout!=null)accessLayout.setChecked(false);displayVersions();deviceInfo.setText(s(R.string.info_not_ready));state(s(R.string.info_short));log("A0 invalid len="+packet.payload.length+"; control authorization revoked");refresh();return;}
+            if(packet.payload.length<18){info=null;versionInfo=null;car.onInfo(packet.payload);match.setChecked(false);if(lightLayout!=null)lightLayout.setChecked(false);if(accessLayout!=null)accessLayout.setChecked(false);if(oemLayout!=null)oemLayout.setChecked(false);displayVersions();deviceInfo.setText(s(R.string.info_not_ready));state(s(R.string.info_short));log("A0 invalid len="+packet.payload.length+"; control authorization revoked");refresh();return;}
             if(authPending&&authSent){authPending=false;authSent=false;authGeneration++;passwordAccepted=true;log("AUTH accepted via A0 following password attempt");}
-            int oldIdentityEpoch=car.identityEpoch();info=packet.payload.clone();versionInfo=DeviceInfoSnapshot.parse(info,SystemClock.elapsedRealtime());car.onInfo(info);if(oldIdentityEpoch!=car.identityEpoch()){if(lightLayout!=null)lightLayout.setChecked(false);if(accessLayout!=null)accessLayout.setChecked(false);}displayVersions();deviceInfo.setText(s(R.string.device_info,info[0]&255,info[2]&255,(info[3]&1)==0?s(R.string.boot_mode):s(R.string.run_mode)));
+            int oldIdentityEpoch=car.identityEpoch();info=packet.payload.clone();versionInfo=DeviceInfoSnapshot.parse(info,SystemClock.elapsedRealtime());car.onInfo(info);if(oldIdentityEpoch!=car.identityEpoch()){if(lightLayout!=null)lightLayout.setChecked(false);if(accessLayout!=null)accessLayout.setChecked(false);if(oemLayout!=null)oemLayout.setChecked(false);}displayVersions();deviceInfo.setText(s(R.string.device_info,info[0]&255,info[2]&255,(info[3]&1)==0?s(R.string.boot_mode):s(R.string.run_mode)));
             log("A0 validated len="+info.length+" hwByte="+(info[0]&255)+" btVersionByte="+(info[1]&255)+" appVersionByte="+(info[2]&255)+" normalMode="+((info[3]&1)!=0));if(!passwordRequired||passwordAccepted)ota.onDeviceInfo(info);refresh();return;
         }ota.onPacket(packet.command,packet.payload);
     }

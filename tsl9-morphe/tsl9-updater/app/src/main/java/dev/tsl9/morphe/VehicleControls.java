@@ -116,6 +116,26 @@ public final class VehicleControls {
         configVerified=m("car_light_verified");configFailed=m("car_light_unconfirmed");
         return sendConfig(token,"CAR CONFIG A3 blinkHighBeam="+enabled+" bytes=76 payload=redacted retry=none",m("car_light_readback"));
     }
+    /** Generic OEM config-field setting from the decoded OemSettings table. One field of the
+     *  76-byte A3/A0 config. Faithful to the OEM app: no gear/speed gate (settings, not actuation). */
+    private boolean configWritable(){return canOperate()&&info!=null&&info.length==76&&uidPresent()&&snapshotFresh();}
+    public boolean oemShown(OemSettings.S s){
+        if(s==null||info==null||info.length!=76||!accessLayout(info[0]&255))return false;
+        int hw=info[0]&255;
+        if(s.hw.length>0){boolean ok=false;for(int h:s.hw)ok|=h==hw;if(!ok)return false;}
+        return hw==7?s.tsl7:!s.tsl7;
+    }
+    public int oemValue(OemSettings.S s){return s==null||info==null||info.length<=s.offset?-1:(info[s.offset]>>s.shift)&s.mask;}
+    public boolean oemWritable(OemSettings.S s){return oemShown(s)&&configWritable();}
+    public boolean setOem(OemSettings.S s,int store,boolean layoutConfirmed){
+        if(!layoutConfirmed||s==null||store<0||store>s.mask||!oemWritable(s))return false;
+        lightVerified=false;expectedConfig=info.clone();Arrays.fill(expectedConfig,18,24,(byte)0);
+        int m=s.mask<<s.shift;
+        expectedConfig[s.offset]=(byte)((expectedConfig[s.offset]&~m)|((store<<s.shift)&m));
+        confirmingAccess=false;phase=Phase.CONFIG_WRITE;deadline=clock.now()+8000;int token=++sequence;
+        listener.changed(m("car_oem_writing"));configVerified=m("car_oem_verified");configFailed=m("car_oem_unconfirmed");
+        return sendConfig(token,"CAR CONFIG A3 oem="+s.id+" store="+store+" byte="+s.offset+"."+s.shift+" bytes=76 payload=redacted retry=none",m("car_oem_readback"));
+    }
     public boolean setAccess(AccessSetting setting,int option,boolean layoutConfirmed){
         if(!layoutConfirmed||setting==null||option<0||option>setting.max||!accessWritable(setting))return false;
         lightVerified=false;expectedConfig=info.clone();Arrays.fill(expectedConfig,18,24,(byte)0);
