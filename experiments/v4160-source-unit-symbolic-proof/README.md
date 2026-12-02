@@ -77,3 +77,42 @@ sizes from the span base.
 
 Offline static only; no execution, no hardware; nothing here is flashable; semantics and
 flashability remain unproved.
+
+## Add a new feature to the firmware, keep existing (`build-modified-image.py`)
+
+`build-modified-image.py <llvm-bin-dir> <decoded.bin> [--feature readonly-diag]` is the capstone
+capability: it builds a MODIFIED firmware image from source by splicing the (optionally
+feature-patched) `span14056_sym.S` dispatcher between the two **anchored** source spans, letting
+span2 shift to absorb the growth:
+
+```
+image = span1[0x8000..0x14056] (anchored @0x8000)
+      + span14056 (span14056_sym.S, patched)      <- grows by delta
+      + span2[0x14c8a+delta..0x1ac00+delta] (anchored @0x14c8a+delta)
+```
+
+Cross-references auto-recompute: span14056 externals and the 3 span2-range witnesses get
+`+= delta`; the aggregate's span1->span2 and span2-internal refs re-resolve via the anchored
+`--no-relax` link.
+
+- **No feature (delta=0): REGRESSION PASS** — reproduces the real BIN byte-for-byte
+  (`sha256 0ee64183...`, 76800 bytes, entry byte `0x6f`). Proves the modified-build pipeline is
+  faithful when nothing is added.
+- **`--feature readonly-diag`**: adds a new read-only BLE command **0xAC** (a clean unused code
+  bypassing the auth gate) whose handler returns a fixed marker in `a0` (no memory access, no call,
+  no actuation). Verified by disassembly: `li a5,0xac; beq a1,a5,a_newdiag` routed at the top of
+  the classifier (existing routing restored via `a5=0x55`); handler `a_newdiag: li a0,0xac;
+  c.j a_14098` returns via the shared epilogue; existing command compares (A3/B0/C0/A7, 2x each)
+  intact. Image = 76820 bytes (orig+20), entry byte `0x6f`.
+
+From the current C source you can thus produce a BIN that **adds a new feature while preserving
+existing functionality** — "preserve" = existing commands still route/run, not whole-image
+byte-identity (the device does not verify the `0ee64183` digest).
+
+### Caveats (hardware-gated; not done here)
+- Offline byte-fidelity + link correctness only. The handler is never executed; its semantics/ABI
+  and whether the module accepts/flashes the image are unproved.
+- Flashing needs: entry byte stays `0x6f` (ok), per-page **sum8 recomputed** (the OTA layer does
+  this), total <= page 95, and accepting that pages >=75 occupancy is unconfirmed (a 76820-byte
+  image touches page 75). Confirm on a **spare module** only, with a golden backup + SWD rescue.
+- The 1 compressed `c.jal 0x14cc8` stays literal; an edit must keep it in range.
