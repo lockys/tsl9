@@ -1,0 +1,11 @@
+# Conditional dual aggregate-owner link
+
+This offline diagnostic extends `AGGREGATE-OWNER-LINK.md`, retaining the 0x1ab48 checks. `scripts/verify-conditional-data-providers.py` identifies `tsl9_sequence_compare_read_window_1a638` as the owner of the 48-byte window. The selected link manually defines `tsl9_registered_callbacks_static_data_1a638` as that owner via `--defsym`, not as a number; no provider object or multiple-definition allowance is added. This linker alias is not a source definition.
+
+For C and C++, baseline and candidate aggregates each have their unique owner, section, offset, size and bytes checked against the original BIN. Both linked results verify section-backed owner and alias addresses, the 0x12036 AUIPC/ADDI target and original instruction bytes; all selected bytes are compared with the BIN and baseline vs candidate. Strict links still report six undefined names; the conditional link uses four numeric witnesses (`tsl9_boot_resident_40000`, `tsl9_incoming_external_14056`, `tsl9_record_field_transitions_static_data_1a078`, `tsl9_settings_default_data_1a69c`) plus an assumed GP and the two owner aliases.
+
+For each alias, language and baseline/candidate aggregate, real-link controls check missing and offset aliases and a duplicate aggregate, including the expected link or binding failure. For both owners, languages and aggregates, owner-byte mutants are rejected before linking and after successfully linking the mutated aggregate. Tests run under ordinary Python and `-O`.
+
+Limitations: this establishes only the 48-byte 0x1a638 window, not ownership or semantics beyond it. Four numeric witnesses and GP are artificial; strict undefined links fail. The saved other aggregate inputs are locally trusted, not closure-verified; object bytes are recreated, not identical file/object instances. The selected layout is not a complete image and has no PT_LOAD; no runtime, device, ABI, flashability, tool or source provenance is established. Aggregate addrsig and symbol differences remain. BIN comparisons assume offset = address - 0x8000.
+
+Reproduce from this directory with `TSL9_AGGREGATE_BASELINE` set to the supplied baseline, then run `python -m unittest test_aggregate_dual_owner_link` and `python -O -m unittest test_aggregate_dual_owner_link`. The original `test_aggregate_owner_link` also passes in both modes.

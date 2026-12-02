@@ -1,0 +1,227 @@
+COMPILE: C:\Users\locky\AppData\Local\Android\Sdk\ndk\27.1.12297006\toolchains\llvm\prebuilt\windows-x86_64\bin\clang.exe --target=riscv32-unknown-elf -x c++ -std=c++17 -march=rv32imac_zicsr -mabi=ilp32 -ffreestanding -fno-stack-protector -Oz -fno-pic -msmall-data-limit=8 -DBAD_SEMANTICS -c C:\Users\locky\Documents\projects\tsl9-reversed\experiments\v4160-gp-leaf-pure-c-probe\leaf.c -o experiments\v4160-gp-leaf-pure-c-probe\run-guard-normal\cpp_default_static_nogp_wrong_semantics\leaf.o
+LINK: C:\Users\locky\AppData\Local\Android\Sdk\ndk\27.1.12297006\toolchains\llvm\prebuilt\windows-x86_64\bin\ld.lld.exe --no-relax-gp --emit-relocs -T experiments\v4160-gp-leaf-pure-c-probe\run-guard-normal\cpp_default_static_nogp_wrong_semantics\layout.ld -o experiments\v4160-gp-leaf-pure-c-probe\run-guard-normal\cpp_default_static_nogp_wrong_semantics\leaf.elf experiments\v4160-gp-leaf-pure-c-probe\run-guard-normal\cpp_default_static_nogp_wrong_semantics\leaf.o
+
+==== OBJECT ALL ELF ====
+ELF Header:
+  Magic:   7f 45 4c 46 01 01 01 00 00 00 00 00 00 00 00 00
+  Class:                             ELF32
+  Data:                              2's complement, little endian
+  Version:                           1 (current)
+  OS/ABI:                            UNIX - System V
+  ABI Version:                       0
+  Type:                              REL (Relocatable file)
+  Machine:                           RISC-V
+  Version:                           0x1
+  Entry point address:               0x0
+  Start of program headers:          0 (bytes into file)
+  Start of section headers:          744 (bytes into file)
+  Flags:                             0x1, RVC
+  Size of this header:               52 (bytes)
+  Size of program headers:           0 (bytes)
+  Number of program headers:         0
+  Size of section headers:           40 (bytes)
+  Number of section headers:         12
+  Section header string table index: 1
+There are 12 section headers, starting at offset 0x2e8:
+
+Section Headers:
+  [Nr] Name              Type            Address  Off    Size   ES Flg Lk Inf Al
+  [ 0]                   NULL            00000000 000000 000000 00      0   0  0
+  [ 1] .strtab           STRTAB          00000000 000220 0000c7 00      0   0  1
+  [ 2] .text             PROGBITS        00000000 000034 000000 00  AX  0   0  2
+  [ 3] .leaf_f992        PROGBITS        00000000 000034 00000a 00  AX  0   0  2
+  [ 4] .rela.leaf_f992   RELA            00000000 0001bc 000030 0c   I 11   3  4
+  [ 5] .leaf_d190        PROGBITS        00000000 00003e 00000a 00  AX  0   0  2
+  [ 6] .rela.leaf_d190   RELA            00000000 0001ec 000030 0c   I 11   5  4
+  [ 7] .comment          PROGBITS        00000000 000048 00009f 01  MS  0   0  1
+  [ 8] .note.GNU-stack   PROGBITS        00000000 0000e7 000000 00      0   0  1
+  [ 9] .riscv.attributes RISCV_ATTRIBUTES 00000000 0000e7 000034 00      0   0  1
+  [10] .llvm_addrsig     LLVM_ADDRSIG    00000000 00021c 000004 00   E 11   0  1
+  [11] .symtab           SYMTAB          00000000 00011c 0000a0 10      1   6  4
+Key to Flags:
+  W (write), A (alloc), X (execute), M (merge), S (strings), I (info),
+  L (link order), O (extra OS processing required), G (group), T (TLS),
+  C (compressed), x (unknown), o (OS specific), E (exclude),
+  R (retain), p (processor specific)
+
+There are no program headers in this file.
+
+ Section to Segment mapping:
+  Segment Sections...
+   None   .strtab .text .leaf_f992 .rela.leaf_f992 .leaf_d190 .rela.leaf_d190 .comment .note.GNU-stack .riscv.attributes .llvm_addrsig .symtab 
+
+Relocation section '.rela.leaf_f992' at offset 0x1bc contains 4 entries:
+ Offset     Info    Type                Sym. Value  Symbol's Name + Addend
+00000000  0000071a R_RISCV_HI20           00000000   load_witness + 0
+00000000  00000033 R_RISCV_RELAX                     0
+00000004  0000071b R_RISCV_LO12_I         00000000   load_witness + 0
+00000004  00000033 R_RISCV_RELAX                     0
+
+Relocation section '.rela.leaf_d190' at offset 0x1ec contains 4 entries:
+ Offset     Info    Type                Sym. Value  Symbol's Name + Addend
+00000000  0000091a R_RISCV_HI20           00000000   address_witness + 1
+00000000  00000033 R_RISCV_RELAX                     0
+00000004  0000091b R_RISCV_LO12_I         00000000   address_witness + 1
+00000004  00000033 R_RISCV_RELAX                     0
+
+Symbol table '.symtab' contains 10 entries:
+   Num:    Value  Size Type    Bind   Vis       Ndx Name
+     0: 00000000     0 NOTYPE  LOCAL  DEFAULT   UND 
+     1: 00000000     0 FILE    LOCAL  DEFAULT   ABS leaf.c
+     2: 00000000     0 NOTYPE  LOCAL  DEFAULT     3 $x.0
+     3: 00000000     0 NOTYPE  LOCAL  DEFAULT     5 $x.1
+     4: 00000000     0 NOTYPE  LOCAL  DEFAULT     7 $d.2
+     5: 00000000     0 NOTYPE  LOCAL  DEFAULT     9 $d.3
+     6: 00000000    10 FUNC    GLOBAL DEFAULT     3 _Z9read_bytev
+     7: 00000000     0 NOTYPE  GLOBAL DEFAULT   UND load_witness
+     8: 00000000    10 FUNC    GLOBAL DEFAULT     5 _Z11get_addressv
+     9: 00000000     0 NOTYPE  GLOBAL DEFAULT   UND address_witness
+There are no section groups in this file.
+
+==== OBJECT DISASSEMBLY ====
+
+experiments\v4160-gp-leaf-pure-c-probe\run-guard-normal\cpp_default_static_nogp_wrong_semantics\leaf.o:	file format elf32-littleriscv
+
+Disassembly of section .leaf_f992:
+
+00000000 <_Z9read_bytev>:
+       0: 37 05 00 00  	lui	a0, 0x0
+			00000000:  R_RISCV_HI20	load_witness
+			00000000:  R_RISCV_RELAX	*ABS*
+       4: 03 05 05 00  	lb	a0, 0x0(a0)
+			00000004:  R_RISCV_LO12_I	load_witness
+			00000004:  R_RISCV_RELAX	*ABS*
+       8: 82 80        	ret
+
+Disassembly of section .leaf_d190:
+
+00000000 <_Z11get_addressv>:
+       0: 37 05 00 00  	lui	a0, 0x0
+			00000000:  R_RISCV_HI20	address_witness+0x1
+			00000000:  R_RISCV_RELAX	*ABS*
+       4: 13 05 05 00  	mv	a0, a0
+			00000004:  R_RISCV_LO12_I	address_witness+0x1
+			00000004:  R_RISCV_RELAX	*ABS*
+       8: 82 80        	ret
+
+==== LINKED ALL ELF ====
+ELF Header:
+  Magic:   7f 45 4c 46 01 01 01 00 00 00 00 00 00 00 00 00
+  Class:                             ELF32
+  Data:                              2's complement, little endian
+  Version:                           1 (current)
+  OS/ABI:                            UNIX - System V
+  ABI Version:                       0
+  Type:                              EXEC (Executable file)
+  Machine:                           RISC-V
+  Version:                           0x1
+  Entry point address:               0x0
+  Start of program headers:          52 (bytes into file)
+  Start of section headers:          11440 (bytes into file)
+  Flags:                             0x1, RVC
+  Size of this header:               52 (bytes)
+  Size of program headers:           32 (bytes)
+  Number of program headers:         5
+  Size of section headers:           40 (bytes)
+  Number of section headers:         11
+  Section header string table index: 9
+There are 11 section headers, starting at offset 0x2cb0:
+
+Section Headers:
+  [Nr] Name              Type            Address  Off    Size   ES Flg Lk Inf Al
+  [ 0]                   NULL            00000000 000000 000000 00      0   0  0
+  [ 1] .leaf_d190        PROGBITS        0000d190 000190 00000a 00  AX  0   0  2
+  [ 2] .leaf_f992        PROGBITS        0000f992 002992 00000a 00  AX  0   0  2
+  [ 3] .text             PROGBITS        0000f99c 00299c 000000 00  AX  0   0  2
+  [ 4] .rela.leaf_f992   RELA            00000000 00299c 000030 0c   I  8   2  4
+  [ 5] .rela.leaf_d190   RELA            00000000 0029cc 000030 0c   I  8   1  4
+  [ 6] .comment          PROGBITS        00000000 0029fc 0000b2 01  MS  0   0  1
+  [ 7] .riscv.attributes RISCV_ATTRIBUTES 00000000 002aae 000034 00      0   0  1
+  [ 8] .symtab           SYMTAB          00000000 002ae4 0000f0 10     10  10  4
+  [ 9] .shstrtab         STRTAB          00000000 002bd4 000072 00      0   0  1
+  [10] .strtab           STRTAB          00000000 002c46 00006a 00      0   0  1
+Key to Flags:
+  W (write), A (alloc), X (execute), M (merge), S (strings), I (info),
+  L (link order), O (extra OS processing required), G (group), T (TLS),
+  C (compressed), x (unknown), o (OS specific), E (exclude),
+  R (retain), p (processor specific)
+
+Elf file type is EXEC (Executable file)
+Entry point 0x0
+There are 5 program headers, starting at offset 52
+
+Program Headers:
+  Type           Offset   VirtAddr   PhysAddr   FileSiz MemSiz  Flg Align
+  PHDR           0x000034 0x0000d034 0x0000d034 0x000a0 0x000a0 R   0x4
+  LOAD           0x000000 0x0000d000 0x0000d000 0x000d4 0x000d4 R   0x1000
+  LOAD           0x000190 0x0000d190 0x0000d190 0x0280c 0x0280c R E 0x1000
+  GNU_STACK      0x000000 0x00000000 0x00000000 0x00000 0x00000 RW  0x0
+  ATTRIBUTES     0x002aae 0x00000000 0x00000000 0x00034 0x00034 R   0x1
+
+ Section to Segment mapping:
+  Segment Sections...
+   00     
+   01     
+   02     .leaf_d190 .leaf_f992 
+   03     
+   04     .riscv.attributes 
+   None   .text .rela.leaf_f992 .rela.leaf_d190 .comment .symtab .shstrtab .strtab 
+
+Relocation section '.rela.leaf_f992' at offset 0x299c contains 4 entries:
+ Offset     Info    Type                Sym. Value  Symbol's Name + Addend
+0000f992  00000b1a R_RISCV_HI20           20004115   load_witness + 0
+0000f992  00000033 R_RISCV_RELAX                     0
+0000f996  00000b1b R_RISCV_LO12_I         20004115   load_witness + 0
+0000f996  00000033 R_RISCV_RELAX                     0
+
+Relocation section '.rela.leaf_d190' at offset 0x29cc contains 4 entries:
+ Offset     Info    Type                Sym. Value  Symbol's Name + Addend
+0000d190  00000d1a R_RISCV_HI20           200040e8   address_witness + 1
+0000d190  00000033 R_RISCV_RELAX                     0
+0000d194  00000d1b R_RISCV_LO12_I         200040e8   address_witness + 1
+0000d194  00000033 R_RISCV_RELAX                     0
+
+Symbol table '.symtab' contains 15 entries:
+   Num:    Value  Size Type    Bind   Vis       Ndx Name
+     0: 00000000     0 NOTYPE  LOCAL  DEFAULT   UND 
+     1: 00000000     0 FILE    LOCAL  DEFAULT   ABS leaf.c
+     2: 0000f992     0 NOTYPE  LOCAL  DEFAULT     2 $x.0
+     3: 0000d190     0 NOTYPE  LOCAL  DEFAULT     1 $x.1
+     4: 00000000     0 NOTYPE  LOCAL  DEFAULT     6 $d.2
+     5: 00000000     0 NOTYPE  LOCAL  DEFAULT   ABS $d.3
+     6: 0000d190     0 SECTION LOCAL  DEFAULT     1 .leaf_d190
+     7: 0000f992     0 SECTION LOCAL  DEFAULT     2 .leaf_f992
+     8: 0000f99c     0 SECTION LOCAL  DEFAULT     3 .text
+     9: 00000000     0 SECTION LOCAL  DEFAULT     6 .comment
+    10: 0000f992    10 FUNC    GLOBAL DEFAULT     2 _Z9read_bytev
+    11: 20004115     0 NOTYPE  GLOBAL DEFAULT   ABS load_witness
+    12: 0000d190    10 FUNC    GLOBAL DEFAULT     1 _Z11get_addressv
+    13: 200040e8     0 NOTYPE  GLOBAL DEFAULT   ABS address_witness
+    14: 20004000     0 NOTYPE  GLOBAL DEFAULT   ABS __global_pointer$
+There are no section groups in this file.
+
+==== LINKED DISASSEMBLY ====
+
+experiments\v4160-gp-leaf-pure-c-probe\run-guard-normal\cpp_default_static_nogp_wrong_semantics\leaf.elf:	file format elf32-littleriscv
+
+Disassembly of section .leaf_d190:
+
+0000d190 <_Z11get_addressv>:
+    d190: 37 45 00 20  	lui	a0, 0x20004
+			0000d190:  R_RISCV_HI20	address_witness+0x1
+			0000d190:  R_RISCV_RELAX	*ABS*
+    d194: 13 05 95 0e  	addi	a0, a0, 0xe9
+			0000d194:  R_RISCV_LO12_I	address_witness+0x1
+			0000d194:  R_RISCV_RELAX	*ABS*
+    d198: 82 80        	ret
+
+Disassembly of section .leaf_f992:
+
+0000f992 <_Z9read_bytev>:
+    f992: 37 45 00 20  	lui	a0, 0x20004
+			0000f992:  R_RISCV_HI20	load_witness
+			0000f992:  R_RISCV_RELAX	*ABS*
+    f996: 03 05 55 11  	lb	a0, 0x115(a0)
+			0000f996:  R_RISCV_LO12_I	load_witness
+			0000f996:  R_RISCV_RELAX	*ABS*
+    f99a: 82 80        	ret

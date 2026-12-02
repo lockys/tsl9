@@ -1,0 +1,5 @@
+# Isolated minimal-candidate check
+
+On 2026-11-18, the two files `ram_inventory.py` and `test_ram_inventory.py` were copied by explicit name into a newly created temporary directory. On local Python 3.11.15, `python -S -B -m unittest -v test_ram_inventory` and `python -S -B -O -m unittest -v test_ram_inventory` each passed all 9 tests. Before and after SHA-256 checks matched for both files; the candidate directory contained exactly those two files before deletion. Tests used temporary files and subprocesses. This run did not disable network access at the OS level and did not independently establish source provenance.
+
+This only checks synthetic cases with this interpreter. It is not the separate real-ELF differential, an ELF parser validation, a RAM ownership claim, or approval to publish. The core is adapted from another local file whose distribution rights remain unverified. The existing README also references excluded differential dependencies and should not be shipped as a two-file release document without review. No public release was made by this check.

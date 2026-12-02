@@ -1,0 +1,813 @@
+; R22 consumer dependencies; static decoding only.
+
+; entry 00008282 [00008282,00008294) full_direct_CFG_dense_interval
+00008282  17450020  auipc a0, 0x20004
+00008286  0345e5d2  lbu a0, -722(a0)
+0000828a  13354500  sltiu a0, a0, 4
+0000828e  13451500  xori a0, a0, 1
+00008292  8280      ret
+
+; entry 0000829e [0000829e,000082c8) full_direct_CFG_dense_interval
+0000829e  b7070400  lui a5, 0x40
+000082a2  03a3c704  lw t1, 76(a5)
+000082a6  b147      li a5, 12
+000082a8  b385f502  mul a1, a1, a5
+000082ac  97470020  auipc a5, 0x20004
+000082b0  938787f0  addi a5, a5, -248
+000082b4  3287      mv a4, a2
+000082b6  3146      li a2, 12
+000082b8  ae97      add a5, a5, a1
+000082ba  01c5      beqz a0, 0x82c2
+000082bc  be85      mv a1, a5
+000082be  3a85      mv a0, a4
+000082c0  0283      jr t1
+000082c2  ba85      mv a1, a4
+000082c4  3e85      mv a0, a5
+000082c6  edbf      j 0x82c0
+
+; entry 0000a8fc [0000a8fc,0000a906) full_direct_CFG_dense_interval
+0000a8fc  17150020  auipc a0, 0x20001
+0000a900  0345055e  lbu a0, 1504(a0)
+0000a904  8280      ret
+
+; entry 0000b4ee [0000b4ee,0000b504) full_direct_CFG_dense_interval
+0000b4ee  17150020  auipc a0, 0x20001
+0000b4f2  034515d4  lbu a0, -703(a0)
+0000b4f6  13750506  andi a0, a0, 96
+0000b4fa  130505fc  addi a0, a0, -64
+0000b4fe  13351500  seqz a0, a0
+0000b502  8280      ret
+
+; entry 0000b504 [0000b504,0000b532) full_direct_CFG_dense_interval
+0000b504  4111      addi sp, sp, -16
+0000b506  06c6      sw ra, 12(sp)
+0000b508  dd37      jal 0xb4ee
+0000b50a  97170020  auipc a5, 0x20001
+0000b50e  238ba79e  sb a0, -1546(a5)
+0000b512  09cd      beqz a0, 0xb52c
+0000b514  b240      lw ra, 12(sp)
+0000b516  8146      li a3, 0
+0000b518  13064006  li a2, 100
+0000b51c  8145      li a1, 0
+0000b51e  17050000  auipc a0, 0x0
+0000b522  130565fe  addi a0, a0, -26
+0000b526  4101      addi sp, sp, 16
+0000b528  6fd0bfbd  j 0x9102
+0000b52c  b240      lw ra, 12(sp)
+0000b52e  4101      addi sp, sp, 16
+0000b530  8280      ret
+
+; entry 0000b532 [0000b532,0000b546) full_direct_CFG_dense_interval
+0000b532  17150020  auipc a0, 0x20001
+0000b536  0345e5cf  lbu a0, -770(a0)
+0000b53a  13750503  andi a0, a0, 48
+0000b53e  0115      addi a0, a0, -32
+0000b540  13351500  seqz a0, a0
+0000b544  8280      ret
+
+; entry 0000b546 [0000b546,0000b574) full_direct_CFG_dense_interval
+0000b546  4111      addi sp, sp, -16
+0000b548  06c6      sw ra, 12(sp)
+0000b54a  e537      jal 0xb532
+0000b54c  97170020  auipc a5, 0x20001
+0000b550  a38aa79a  sb a0, -1611(a5)
+0000b554  09cd      beqz a0, 0xb56e
+0000b556  b240      lw ra, 12(sp)
+0000b558  8146      li a3, 0
+0000b55a  13064006  li a2, 100
+0000b55e  8145      li a1, 0
+0000b560  17050000  auipc a0, 0x0
+0000b564  130565fe  addi a0, a0, -26
+0000b568  4101      addi sp, sp, 16
+0000b56a  6fd09fb9  j 0x9102
+0000b56e  b240      lw ra, 12(sp)
+0000b570  4101      addi sp, sp, 16
+0000b572  8280      ret
+
+; entry 0000bb7e [0000bb7e,0000bb88) full_direct_CFG_dense_interval
+0000bb7e  17050020  auipc a0, 0x20000
+0000bb82  0345e537  lbu a0, 894(a0)
+0000bb86  8280      ret
+
+; entry 0000bbd8 [0000bbd8,0000bbe2) full_direct_CFG_dense_interval
+0000bbd8  17050020  auipc a0, 0x20000
+0000bbdc  13059533  addi a0, a0, 825
+0000bbe0  8280      ret
+
+; entry 0000bbe2 [0000bbe2,0000bbec) full_direct_CFG_dense_interval
+0000bbe2  17050020  auipc a0, 0x20000
+0000bbe6  1305e532  addi a0, a0, 814
+0000bbea  8280      ret
+
+; entry 0000bbec [0000bbec,0000bbf6) full_direct_CFG_dense_interval
+0000bbec  97070020  auipc a5, 0x20000
+0000bbf0  a383a732  sb a0, 807(a5)
+0000bbf4  8280      ret
+
+; entry 0000c646 [0000c646,0000c684) full_direct_CFG_dense_interval
+0000c646  17070020  auipc a4, 0x20000
+0000c64a  2300a78e  sb a0, -1824(a4)
+0000c64e  15e9      bnez a0, 0xc682
+0000c650  0111      addi sp, sp, -32
+0000c652  06ce      sw ra, 28(sp)
+0000c654  ef30a035  jal ra, 0xf9ae
+0000c658  93874105  addi a5, gp, 84
+0000c65c  9c43      lw a5, 0(a5)
+0000c65e  83c71700  lbu a5, 1(a5)
+0000c662  918b      andi a5, a5, 4
+0000c664  81cf      beqz a5, 0xc67c
+0000c666  5000      addi a2, sp, 4
+0000c668  a145      li a1, 8
+0000c66a  0545      li a0, 1
+0000c66c  efb03fc3  jal ra, 0x829e
+0000c670  83476100  lbu a5, 6(sp)
+0000c674  81c7      beqz a5, 0xc67c
+0000c676  4800      addi a0, sp, 4
+0000c678  ef60c01e  jal ra, 0x12864
+0000c67c  f240      lw ra, 28(sp)
+0000c67e  0561      addi sp, sp, 32
+0000c680  8280      ret
+0000c682  8280      ret
+
+; entry 0000c684 [0000c684,0000c73e) full_direct_CFG_dense_interval
+0000c684  97070020  auipc a5, 0x20000
+0000c688  83c7278a  lbu a5, -1886(a5)
+0000c68c  c9cf      beqz a5, 0xc726
+0000c68e  93874105  addi a5, gp, 84
+0000c692  9c43      lw a5, 0(a5)
+0000c694  0111      addi sp, sp, -32
+0000c696  06ce      sw ra, 28(sp)
+0000c698  83c71700  lbu a5, 1(a5)
+0000c69c  22cc      sw s0, 24(sp)
+0000c69e  26ca      sw s1, 20(sp)
+0000c6a0  93f63700  andi a3, a5, 3
+0000c6a4  0947      li a4, 2
+0000c6a6  99c2      beqz a3, 0xc6ac
+0000c6a8  13871600  addi a4, a3, 1
+0000c6ac  17040020  auipc s0, 0x20000
+0000c6b0  0344b487  lbu s0, -1925(s0)
+0000c6b4  0504      addi s0, s0, 1
+0000c6b6  3364e402  rem s0, s0, a4
+0000c6ba  918b      andi a5, a5, 4
+0000c6bc  aa84      mv s1, a0
+0000c6be  17070020  auipc a4, 0x20000
+0000c6c2  a3048786  sb s0, -1943(a4)
+0000c6c6  85c7      beqz a5, 0xc6ee
+0000c6c8  efe0afc4  jal ra, 0xab12
+0000c6cc  0de1      bnez a0, 0xc6ee
+0000c6ce  5000      addi a2, sp, 4
+0000c6d0  a145      li a1, 8
+0000c6d2  0545      li a0, 1
+0000c6d4  efb0bfbc  jal ra, 0x829e
+0000c6d8  83476100  lbu a5, 6(sp)
+0000c6dc  89cb      beqz a5, 0xc6ee
+0000c6de  33358000  snez a0, s0
+0000c6e2  0505      addi a0, a0, 1
+0000c6e4  ef30a02c  jal ra, 0xf9ae
+0000c6e8  4800      addi a0, sp, 4
+0000c6ea  ef308024  jal ra, 0xf932
+0000c6ee  8947      li a5, 2
+0000c6f0  19e4      bnez s0, 0xc6fe
+0000c6f2  97070020  auipc a5, 0x20000
+0000c6f6  83c76783  lbu a5, -1994(a5)
+0000c6fa  99eb      bnez a5, 0xc710
+0000c6fc  8547      li a5, 1
+0000c6fe  f240      lw ra, 28(sp)
+0000c700  6244      lw s0, 24(sp)
+0000c702  0547      li a4, 1
+0000c704  2380e400  sb a4, 0(s1)
+0000c708  3e85      mv a0, a5
+0000c70a  d244      lw s1, 20(sp)
+0000c70c  0561      addi sp, sp, 32
+0000c70e  8280      ret
+0000c710  fd17      addi a5, a5, -1
+0000c712  93f7f70f  andi a5, a5, 255
+0000c716  17070020  auipc a4, 0x20000
+0000c71a  2309f780  sb a5, -2030(a4)
+0000c71e  f9ff      bnez a5, 0xc6fc
+0000c720  0145      li a0, 0
+0000c722  1537      jal 0xc646
+0000c724  e1bf      j 0xc6fc
+0000c726  17f7ff1f  auipc a4, 0x1ffff
+0000c72a  0347f77f  lbu a4, 2047(a4)
+0000c72e  8147      li a5, 0
+0000c730  09c7      beqz a4, 0xc73a
+0000c732  8547      li a5, 1
+0000c734  2300f500  sb a5, 0(a0)
+0000c738  8547      li a5, 1
+0000c73a  3e85      mv a0, a5
+0000c73c  8280      ret
+
+; entry 0000cae2 [0000cae2,0000caec) full_direct_CFG_dense_interval
+0000cae2  97f7ff1f  auipc a5, 0x1ffff
+0000cae6  a381a744  sb a0, 1091(a5)
+0000caea  8280      ret
+
+; entry 0000caec [0000caec,0000caf6) full_direct_CFG_dense_interval
+0000caec  17f5ff1f  auipc a0, 0x1ffff
+0000caf0  03459543  lbu a0, 1081(a0)
+0000caf4  8280      ret
+
+; entry 0000d3e4 [0000d3e4,0000d420) full_direct_CFG_dense_interval
+0000d3e4  4111      addi sp, sp, -16
+0000d3e6  06c6      sw ra, 12(sp)
+0000d3e8  efe06ff9  jal ra, 0xbb7e
+0000d3ec  83c7010f  lbu a5, 240(gp)
+0000d3f0  89cf      beqz a5, 0xd40a
+0000d3f2  05c5      beqz a0, 0xd41a
+0000d3f4  8547      li a5, 1
+0000d3f6  a388f10e  sb a5, 241(gp)
+0000d3fa  0146      li a2, 0
+0000d3fc  8545      li a1, 1
+0000d3fe  1305c004  li a0, 76
+0000d402  b240      lw ra, 12(sp)
+0000d404  4101      addi sp, sp, 16
+0000d406  6f00504a  j 0xe0aa
+0000d40a  01e9      bnez a0, 0xd41a
+0000d40c  a388010e  sb zero, 241(gp)
+0000d410  0146      li a2, 0
+0000d412  8545      li a1, 1
+0000d414  1305d004  li a0, 77
+0000d418  edb7      j 0xd402
+0000d41a  b240      lw ra, 12(sp)
+0000d41c  4101      addi sp, sp, 16
+0000d41e  8280      ret
+
+; entry 0000eb32 [0000eb32,0000eb8a) full_direct_CFG_dense_interval
+0000eb32  0111      addi sp, sp, -32
+0000eb34  26ca      sw s1, 20(sp)
+0000eb36  06ce      sw ra, 28(sp)
+0000eb38  22cc      sw s0, 24(sp)
+0000eb3a  aa84      mv s1, a0
+0000eb3c  638be500  beq a1, a4, 0xeb52
+0000eb40  6389f500  beq a1, a5, 0xeb52
+0000eb44  0144      li s0, 0
+0000eb46  2285      mv a0, s0
+0000eb48  f240      lw ra, 28(sp)
+0000eb4a  6244      lw s0, 24(sp)
+0000eb4c  d244      lw s1, 20(sp)
+0000eb4e  0561      addi sp, sp, 32
+0000eb50  8280      ret
+0000eb52  2ec0      sw a1, 0(sp)
+0000eb54  3ac6      sw a4, 12(sp)
+0000eb56  36c4      sw a3, 8(sp)
+0000eb58  32c2      sw a2, 4(sp)
+0000eb5a  ef908ff2  jal ra, 0x8282
+0000eb5e  2a84      mv s0, a0
+0000eb60  8245      lw a1, 0(sp)
+0000eb62  0dc1      beqz a0, 0xeb84
+0000eb64  83c70400  lbu a5, 0(s1)
+0000eb68  e38eb7fc  beq a5, a1, 0xeb44
+0000eb6c  3247      lw a4, 12(sp)
+0000eb6e  2380b400  sb a1, 0(s1)
+0000eb72  1246      lw a2, 4(sp)
+0000eb74  6384e500  beq a1, a4, 0xeb7c
+0000eb78  a246      lw a3, 8(sp)
+0000eb7a  3686      mv a2, a3
+0000eb7c  3285      mv a0, a2
+0000eb7e  ef70d019  jal ra, 0x1651a
+0000eb82  d1b7      j 0xeb46
+0000eb84  2380b400  sb a1, 0(s1)
+0000eb88  7dbf      j 0xeb46
+
+; entry 0000ebf0 [0000ebf0,0000ec60) full_direct_CFG_dense_interval
+0000ebf0  93874105  addi a5, gp, 84
+0000ebf4  9c43      lw a5, 0(a5)
+0000ebf6  83c78700  lbu a5, 8(a5)
+0000ebfa  93f70704  andi a5, a5, 64
+0000ebfe  a5c3      beqz a5, 0xec5e
+0000ec00  83c78110  lbu a5, 264(gp)
+0000ec04  638da704  beq a5, a0, 0xec5e
+0000ec08  0111      addi sp, sp, -32
+0000ec0a  22cc      sw s0, 24(sp)
+0000ec0c  06ce      sw ra, 28(sp)
+0000ec0e  0547      li a4, 1
+0000ec10  2a84      mv s0, a0
+0000ec12  6399e700  bne a5, a4, 0xec24
+0000ec16  11c9      beqz a0, 0xec2a
+0000ec18  23848110  sb s0, 264(gp)
+0000ec1c  f240      lw ra, 28(sp)
+0000ec1e  6244      lw s0, 24(sp)
+0000ec20  0561      addi sp, sp, 32
+0000ec22  8280      ret
+0000ec24  f5fb      bnez a5, 0xec18
+0000ec26  e319e5fe  bne a0, a4, 0xec18
+0000ec2a  33358000  snez a0, s0
+0000ec2e  efc0fffb  jal ra, 0xbbec
+0000ec32  5000      addi a2, sp, 4
+0000ec34  a545      li a1, 9
+0000ec36  0545      li a0, 1
+0000ec38  ef906fe6  jal ra, 0x829e
+0000ec3c  93771400  andi a5, s0, 1
+0000ec40  13972700  slli a4, a5, 0x2
+0000ec44  83477100  lbu a5, 7(sp)
+0000ec48  ed9b      andi a5, a5, -5
+0000ec4a  d98f      or a5, a5, a4
+0000ec4c  a303f100  sb a5, 7(sp)
+0000ec50  83476100  lbu a5, 6(sp)
+0000ec54  f1d3      beqz a5, 0xec18
+0000ec56  4800      addi a0, sp, 4
+0000ec58  ef30d040  jal ra, 0x12864
+0000ec5c  75bf      j 0xec18
+0000ec5e  8280      ret
+
+; entry 0000ec60 [0000ec60,0000ecac) full_direct_CFG_dense_interval
+0000ec60  03c7a110  lbu a4, 266(gp)
+0000ec64  6300a704  beq a4, a0, 0xeca4
+0000ec68  2385a110  sb a0, 266(gp)
+0000ec6c  13874105  addi a4, gp, 84
+0000ec70  1843      lw a4, 0(a4)
+0000ec72  03478700  lbu a4, 8(a4)
+0000ec76  13770702  andi a4, a4, 32
+0000ec7a  0dc7      beqz a4, 0xeca4
+0000ec7c  0dc1      beqz a0, 0xec9e
+0000ec7e  4111      addi sp, sp, -16
+0000ec80  06c6      sw ra, 12(sp)
+0000ec82  efd0bfe6  jal ra, 0xcaec
+0000ec86  13451500  xori a0, a0, 1
+0000ec8a  1375f50f  andi a0, a0, 255
+0000ec8e  a384a110  sb a0, 265(gp)
+0000ec92  11c9      beqz a0, 0xeca6
+0000ec94  b240      lw ra, 12(sp)
+0000ec96  0545      li a0, 1
+0000ec98  4101      addi sp, sp, 16
+0000ec9a  6fd09fe4  j 0xcae2
+0000ec9e  83c79110  lbu a5, 265(gp)
+0000eca2  e5ff      bnez a5, 0xec9a
+0000eca4  8280      ret
+0000eca6  b240      lw ra, 12(sp)
+0000eca8  4101      addi sp, sp, 16
+0000ecaa  8280      ret
+
+; entry 0000ecac [0000ecac,0000ecea) full_direct_CFG_dense_interval
+0000ecac  0111      addi sp, sp, -32
+0000ecae  5000      addi a2, sp, 4
+0000ecb0  a545      li a1, 9
+0000ecb2  0545      li a0, 1
+0000ecb4  06ce      sw ra, 28(sp)
+0000ecb6  ef908fde  jal ra, 0x829e
+0000ecba  17d7ff1f  auipc a4, 0x1fffd
+0000ecbe  1307672c  addi a4, a4, 710
+0000ecc2  83478700  lbu a5, 8(a4)
+0000ecc6  4800      addi a0, sp, 4
+0000ecc8  93c71700  xori a5, a5, 1
+0000eccc  2304f700  sb a5, 8(a4)
+0000ecd0  03477100  lbu a4, 7(sp)
+0000ecd4  858b      andi a5, a5, 1
+0000ecd6  8a07      slli a5, a5, 0x2
+0000ecd8  6d9b      andi a4, a4, -5
+0000ecda  d98f      or a5, a5, a4
+0000ecdc  a303f100  sb a5, 7(sp)
+0000ece0  ef305038  jal ra, 0x12864
+0000ece4  f240      lw ra, 28(sp)
+0000ece6  0561      addi sp, sp, 32
+0000ece8  8280      ret
+
+; entry 0000ecea [0000ecea,0000ed54) full_direct_CFG_dense_interval
+0000ecea  4111      addi sp, sp, -16
+0000ecec  0145      li a0, 0
+0000ecee  22c4      sw s0, 8(sp)
+0000ecf0  06c6      sw ra, 12(sp)
+0000ecf2  eff0bffb  jal ra, 0xecac
+0000ecf6  97d7ff1f  auipc a5, 0x1fffd
+0000ecfa  83d7a728  lhu a5, 650(a5)
+0000ecfe  17d7ff1f  auipc a4, 0x1fffd
+0000ed02  03574728  lhu a4, 644(a4)
+0000ed06  17d4ff1f  auipc s0, 0x1fffd
+0000ed0a  1304a427  addi s0, s0, 634
+0000ed0e  63e5e702  bltu a5, a4, 0xed38
+0000ed12  97d7ff1f  auipc a5, 0x1fffd
+0000ed16  23980726  sh zero, 624(a5)
+0000ed1a  efc09fec  jal ra, 0xbbe2
+0000ed1e  23000500  sb zero, 0(a0)
+0000ed22  83570400  lhu a5, 0(s0)
+0000ed26  b240      lw ra, 12(sp)
+0000ed28  2244      lw s0, 8(sp)
+0000ed2a  8507      addi a5, a5, 1
+0000ed2c  17d7ff1f  auipc a4, 0x1fffd
+0000ed30  231af724  sh a5, 596(a4)
+0000ed34  4101      addi sp, sp, 16
+0000ed36  8280      ret
+0000ed38  5840      lw a4, 4(s0)
+0000ed3a  8607      slli a5, a5, 0x1
+0000ed3c  8146      li a3, 0
+0000ed3e  ba97      add a5, a5, a4
+0000ed40  03d60700  lhu a2, 0(a5)
+0000ed44  8145      li a1, 0
+0000ed46  17050000  auipc a0, 0x0
+0000ed4a  130545fa  addi a0, a0, -92
+0000ed4e  efa04fbb  jal ra, 0x9102
+0000ed52  c1bf      j 0xed22
+
+; entry 0000ed54 [0000ed54,0000ed9a) full_direct_CFG_dense_interval
+0000ed54  4111      addi sp, sp, -16
+0000ed56  06c6      sw ra, 12(sp)
+0000ed58  efc0bfe8  jal ra, 0xbbe2
+0000ed5c  83470500  lbu a5, 0(a0)
+0000ed60  0147      li a4, 0
+0000ed62  93f7f70f  andi a5, a5, 255
+0000ed66  95c7      beqz a5, 0xed92
+0000ed68  23000500  sb zero, 0(a0)
+0000ed6c  17050000  auipc a0, 0x0
+0000ed70  1305e5f7  addi a0, a0, -130
+0000ed74  97d7ff1f  auipc a5, 0x1fffd
+0000ed78  23a60720  sw zero, 524(a5)
+0000ed7c  efa02fb1  jal ra, 0x908e
+0000ed80  8547      li a5, 1
+0000ed82  0145      li a0, 0
+0000ed84  17d7ff1f  auipc a4, 0x1fffd
+0000ed88  2302f720  sb a5, 516(a4)
+0000ed8c  eff01ff2  jal ra, 0xecac
+0000ed90  0547      li a4, 1
+0000ed92  b240      lw ra, 12(sp)
+0000ed94  3a85      mv a0, a4
+0000ed96  4101      addi sp, sp, 16
+0000ed98  8280      ret
+
+; entry 0000ed9a [0000ed9a,0000ee26) full_direct_CFG_dense_interval
+0000ed9a  4111      addi sp, sp, -16
+0000ed9c  06c6      sw ra, 12(sp)
+0000ed9e  22c4      sw s0, 8(sp)
+0000eda0  3de9      bnez a0, 0xee16
+0000eda2  97d7ff1f  auipc a5, 0x1fffd
+0000eda6  2383071e  sb zero, 486(a5)
+0000edaa  eff03ff0  jal ra, 0xecac
+0000edae  97d7ff1f  auipc a5, 0x1fffd
+0000edb2  83c7b71d  lbu a5, 475(a5)
+0000edb6  2d44      li s0, 11
+0000edb8  99e3      bnez a5, 0xedbe
+0000edba  13042003  li s0, 50
+0000edbe  8146      li a3, 0
+0000edc0  2286      mv a2, s0
+0000edc2  8145      li a1, 0
+0000edc4  17050000  auipc a0, 0x0
+0000edc8  130585ee  addi a0, a0, -280
+0000edcc  efa06fb3  jal ra, 0x9102
+0000edd0  97d7ff1f  auipc a5, 0x1fffd
+0000edd4  83c7a71b  lbu a5, 442(a5)
+0000edd8  fd17      addi a5, a5, -1
+0000edda  93f7f70f  andi a5, a5, 255
+0000edde  17d7ff1f  auipc a4, 0x1fffd
+0000ede2  2306f71a  sb a5, 428(a4)
+0000ede6  8dc7      beqz a5, 0xee10
+0000ede8  97d7ff1f  auipc a5, 0x1fffd
+0000edec  83c7171a  lbu a5, 417(a5)
+0000edf0  13064006  li a2, 100
+0000edf4  99e3      bnez a5, 0xedfa
+0000edf6  1306800c  li a2, 200
+0000edfa  8146      li a3, 0
+0000edfc  2244      lw s0, 8(sp)
+0000edfe  b240      lw ra, 12(sp)
+0000ee00  8145      li a1, 0
+0000ee02  17050000  auipc a0, 0x0
+0000ee06  130585f9  addi a0, a0, -104
+0000ee0a  4101      addi sp, sp, 16
+0000ee0c  6fa06faf  j 0x9102
+0000ee10  8546      li a3, 1
+0000ee12  2286      mv a2, s0
+0000ee14  e5b7      j 0xedfc
+0000ee16  efc03fdc  jal ra, 0xbbd8
+0000ee1a  23000500  sb zero, 0(a0)
+0000ee1e  b240      lw ra, 12(sp)
+0000ee20  2244      lw s0, 8(sp)
+0000ee22  4101      addi sp, sp, 16
+0000ee24  8280      ret
+
+; entry 0000ee26 [0000ee26,0000ee30) full_direct_CFG_dense_interval
+0000ee26  17d5ff1f  auipc a0, 0x1fffd
+0000ee2a  03452516  lbu a0, 354(a0)
+0000ee2e  8280      ret
+
+; entry 0000eed0 [0000eed0,0000ef12) full_direct_CFG_dense_interval
+0000eed0  4111      addi sp, sp, -16
+0000eed2  22c4      sw s0, 8(sp)
+0000eed4  17d4ff1f  auipc s0, 0x1fffd
+0000eed8  1304c40a  addi s0, s0, 172
+0000eedc  06c6      sw ra, 12(sp)
+0000eede  26c2      sw s1, 4(sp)
+0000eee0  a304b400  sb a1, 9(s0)
+0000eee4  aa84      mv s1, a0
+0000eee6  eff0ffe6  jal ra, 0xed54
+0000eeea  23059400  sb s1, 10(s0)
+0000eeee  efc0bfce  jal ra, 0xbbd8
+0000eef2  8547      li a5, 1
+0000eef4  2300f500  sb a5, 0(a0)
+0000eef8  2244      lw s0, 8(sp)
+0000eefa  b240      lw ra, 12(sp)
+0000eefc  9244      lw s1, 4(sp)
+0000eefe  8146      li a3, 0
+0000ef00  5146      li a2, 20
+0000ef02  8145      li a1, 0
+0000ef04  17050000  auipc a0, 0x0
+0000ef08  130565e9  addi a0, a0, -362
+0000ef0c  4101      addi sp, sp, 16
+0000ef0e  6fa04f9f  j 0x9102
+
+; entry 0000ef12 [0000ef12,0000ef6a) full_direct_CFG_dense_interval
+0000ef12  15c9      beqz a0, 0xef46
+0000ef14  93874105  addi a5, gp, 84
+0000ef18  9c43      lw a5, 0(a5)
+0000ef1a  0547      li a4, 1
+0000ef1c  6546      li a2, 25
+0000ef1e  83c73700  lbu a5, 3(a5)
+0000ef22  9983      srli a5, a5, 0x6
+0000ef24  6389e700  beq a5, a4, 0xef36
+0000ef28  0d47      li a4, 3
+0000ef2a  13068002  li a2, 40
+0000ef2e  6384e700  beq a5, a4, 0xef36
+0000ef32  13060002  li a2, 32
+0000ef36  8146      li a3, 0
+0000ef38  8545      li a1, 1
+0000ef3a  17050000  auipc a0, 0x0
+0000ef3e  130525d7  addi a0, a0, -654
+0000ef42  6fa00f9c  j 0x9102
+0000ef46  4111      addi sp, sp, -16
+0000ef48  17050000  auipc a0, 0x0
+0000ef4c  130545d6  addi a0, a0, -668
+0000ef50  06c6      sw ra, 12(sp)
+0000ef52  efa0cf93  jal ra, 0x908e
+0000ef56  b240      lw ra, 12(sp)
+0000ef58  8547      li a5, 1
+0000ef5a  17d7ff1f  auipc a4, 0x1fffd
+0000ef5e  2307f702  sb a5, 46(a4)
+0000ef62  0145      li a0, 0
+0000ef64  4101      addi sp, sp, 16
+0000ef66  6ff07fd4  j 0xecac
+
+; entry 0000f932 [0000f932,0000f99c) full_direct_CFG_dense_interval
+0000f932  83c7c111  lbu a5, 284(gp)
+0000f936  0547      li a4, 1
+0000f938  6381e704  beq a5, a4, 0xf97a
+0000f93c  0947      li a4, 2
+0000f93e  6387e704  beq a5, a4, 0xf98c
+0000f942  0147      li a4, 0
+0000f944  83474500  lbu a5, 4(a0)
+0000f948  83c6d111  lbu a3, 285(gp)
+0000f94c  858b      andi a5, a5, 1
+0000f94e  6386f600  beq a3, a5, 0xf95a
+0000f952  a38ef110  sb a5, 285(gp)
+0000f956  238ff110  sb a5, 286(gp)
+0000f95a  83c7e111  lbu a5, 286(gp)
+0000f95e  83c6d111  lbu a3, 285(gp)
+0000f962  638bf602  beq a3, a5, 0xf998
+0000f966  13f71700  andi a4, a5, 1
+0000f96a  83474500  lbu a5, 4(a0)
+0000f96e  f99b      andi a5, a5, -2
+0000f970  d98f      or a5, a5, a4
+0000f972  2302f500  sb a5, 4(a0)
+0000f976  6f20f06e  j 0x12864
+0000f97a  83474500  lbu a5, 4(a0)
+0000f97e  c59b      andi a5, a5, -15
+0000f980  93e72700  ori a5, a5, 2
+0000f984  2302f500  sb a5, 4(a0)
+0000f988  0547      li a4, 1
+0000f98a  6dbf      j 0xf944
+0000f98c  83474500  lbu a5, 4(a0)
+0000f990  c59b      andi a5, a5, -15
+0000f992  93e76700  ori a5, a5, 6
+0000f996  fdb7      j 0xf984
+0000f998  79ff      bnez a4, 0xf976
+0000f99a  8280      ret
+
+; entry 0000f9ae [0000f9ae,0000f9b4) full_direct_CFG_dense_interval
+0000f9ae  238ea110  sb a0, 284(gp)
+0000f9b2  8280      ret
+
+; entry 0000f9d4 [0000f9d4,0000fa14) full_direct_CFG_dense_interval
+0000f9d4  4111      addi sp, sp, -16
+0000f9d6  06c6      sw ra, 12(sp)
+0000f9d8  efa05ff2  jal ra, 0xa8fc
+0000f9dc  8547      li a5, 1
+0000f9de  6303f502  beq a0, a5, 0xfa04
+0000f9e2  1d47      li a4, 7
+0000f9e4  6300e502  beq a0, a4, 0xfa04
+0000f9e8  b240      lw ra, 12(sp)
+0000f9ea  2380f112  sb a5, 288(gp)
+0000f9ee  8146      li a3, 0
+0000f9f0  1306c05d  li a2, 1500
+0000f9f4  8145      li a1, 0
+0000f9f6  17050000  auipc a0, 0x0
+0000f9fa  1305e5fd  addi a0, a0, -34
+0000f9fe  4101      addi sp, sp, 16
+0000fa00  6f902ff0  j 0x9102
+0000fa04  b240      lw ra, 12(sp)
+0000fa06  17050000  auipc a0, 0x0
+0000fa0a  1305e500  addi a0, a0, 14
+0000fa0e  4101      addi sp, sp, 16
+0000fa10  6f90efe7  j 0x908e
+
+; entry 0000fa14 [0000fa14,0000fa58) full_direct_CFG_dense_interval
+0000fa14  4111      addi sp, sp, -16
+0000fa16  06c6      sw ra, 12(sp)
+0000fa18  efa05fee  jal ra, 0xa8fc
+0000fa1c  9d47      li a5, 7
+0000fa1e  6313f502  bne a0, a5, 0xfa44
+0000fa22  8947      li a5, 2
+0000fa24  b240      lw ra, 12(sp)
+0000fa26  2380f112  sb a5, 288(gp)
+0000fa2a  a3810112  sb zero, 291(gp)
+0000fa2e  8146      li a3, 0
+0000fa30  1306c05d  li a2, 1500
+0000fa34  8145      li a1, 0
+0000fa36  17050000  auipc a0, 0x0
+0000fa3a  1305e5fd  addi a0, a0, -34
+0000fa3e  4101      addi sp, sp, 16
+0000fa40  6f902fec  j 0x9102
+0000fa44  b240      lw ra, 12(sp)
+0000fa46  23800112  sb zero, 288(gp)
+0000fa4a  17050000  auipc a0, 0x0
+0000fa4e  1305a5f8  addi a0, a0, -118
+0000fa52  4101      addi sp, sp, 16
+0000fa54  6f90afe3  j 0x908e
+
+; entry 0000fd20 [0000fd20,0000fdfa) full_direct_CFG_dense_interval
+0000fd20  93874105  addi a5, gp, 84
+0000fd24  9843      lw a4, 0(a5)
+0000fd26  03479700  lbu a4, 9(a4)
+0000fd2a  318b      andi a4, a4, 12
+0000fd2c  6306070c  beqz a4, 0xfdf8
+0000fd30  4111      addi sp, sp, -16
+0000fd32  22c4      sw s0, 8(sp)
+0000fd34  26c2      sw s1, 4(sp)
+0000fd36  06c6      sw ra, 12(sp)
+0000fd38  3e84      mv s0, a5
+0000fd3a  aa84      mv s1, a0
+0000fd3c  ef806fd4  jal ra, 0x8282
+0000fd40  29cd      beqz a0, 0xfd9a
+0000fd42  c9c4      beqz s1, 0xfdcc
+0000fd44  efa09fbb  jal ra, 0xa8fc
+0000fd48  0547      li a4, 1
+0000fd4a  83c74112  lbu a5, 292(gp)
+0000fd4e  6305e500  beq a0, a4, 0xfd58
+0000fd52  1d47      li a4, 7
+0000fd54  6318e504  bne a0, a4, 0xfda4
+0000fd58  a9e3      bnez a5, 0xfd9a
+0000fd5a  ef806fc5  jal ra, 0x81b0
+0000fd5e  23a4a112  sw a0, 296(gp)
+0000fd62  03c73112  lbu a4, 291(gp)
+0000fd66  8547      li a5, 1
+0000fd68  11e7      bnez a4, 0xfd74
+0000fd6a  1c40      lw a5, 0(s0)
+0000fd6c  83c79700  lbu a5, 9(a5)
+0000fd70  8983      srli a5, a5, 0x2
+0000fd72  8d8b      andi a5, a5, 3
+0000fd74  17050000  auipc a0, 0x0
+0000fd78  130505c6  addi a0, a0, -928
+0000fd7c  2382f112  sb a5, 292(gp)
+0000fd80  ef90efb0  jal ra, 0x908e
+0000fd84  17050000  auipc a0, 0x0
+0000fd88  130505c9  addi a0, a0, -880
+0000fd8c  ef902fb0  jal ra, 0x908e
+0000fd90  8947      li a5, 2
+0000fd92  2380f112  sb a5, 288(gp)
+0000fd96  a3810112  sb zero, 291(gp)
+0000fd9a  b240      lw ra, 12(sp)
+0000fd9c  2244      lw s0, 8(sp)
+0000fd9e  9244      lw s1, 4(sp)
+0000fda0  4101      addi sp, sp, 16
+0000fda2  8280      ret
+0000fda4  fddb      beqz a5, 0xfd9a
+0000fda6  83c70112  lbu a5, 288(gp)
+0000fdaa  e5fb      bnez a5, 0xfd9a
+0000fdac  ef802fc4  jal ra, 0x81ee
+0000fdb0  6df5      bnez a0, 0xfd9a
+0000fdb2  ef80efbf  jal ra, 0x81b0
+0000fdb6  93878112  addi a5, gp, 296
+0000fdba  9c43      lw a5, 0(a5)
+0000fdbc  1d8d      sub a0, a0, a5
+0000fdbe  9307b05d  li a5, 1499
+0000fdc2  e3fca7fc  bleu a0, a5, 0xfd9a
+0000fdc6  23820112  sb zero, 292(gp)
+0000fdca  c1bf      j 0xfd9a
+0000fdcc  83c74112  lbu a5, 292(gp)
+0000fdd0  e9d7      beqz a5, 0xfd9a
+0000fdd2  0947      li a4, 2
+0000fdd4  e399e7fe  bne a5, a4, 0xfdc6
+0000fdd8  17050000  auipc a0, 0x0
+0000fddc  1305c5bf  addi a0, a0, -1028
+0000fde0  ef90efaa  jal ra, 0x908e
+0000fde4  17050000  auipc a0, 0x0
+0000fde8  130505c3  addi a0, a0, -976
+0000fdec  ef902faa  jal ra, 0x908e
+0000fdf0  8547      li a5, 1
+0000fdf2  2380f112  sb a5, 288(gp)
+0000fdf6  c1bf      j 0xfdc6
+0000fdf8  8280      ret
+
+; entry 00017a22 [00017a22,00017a84) full_direct_CFG_dense_interval
+00017a22  0111      addi sp, sp, -32
+00017a24  9307304f  li a5, 1267
+00017a28  2312f100  sh a5, 4(sp)
+00017a2c  8d47      li a5, 3
+00017a2e  2303f100  sb a5, 6(sp)
+00017a32  9757ff1f  auipc a5, 0x1fff5
+00017a36  9387a7ee  addi a5, a5, -278
+00017a3a  9c47      lw a5, 8(a5)
+00017a3c  83467100  lbu a3, 7(sp)
+00017a40  4800      addi a0, sp, 4
+00017a42  13f7f70f  andi a4, a5, 255
+00017a46  a303e100  sb a4, 7(sp)
+00017a4a  13d78700  srli a4, a5, 0x8
+00017a4e  1377f70f  andi a4, a4, 255
+00017a52  83468100  lbu a3, 8(sp)
+00017a56  2304e100  sb a4, 8(sp)
+00017a5a  13d70701  srli a4, a5, 0x10
+00017a5e  1377f70f  andi a4, a4, 255
+00017a62  83469100  lbu a3, 9(sp)
+00017a66  a304e100  sb a4, 9(sp)
+00017a6a  0347a100  lbu a4, 10(sp)
+00017a6e  e183      srli a5, a5, 0x18
+00017a70  06ce      sw ra, 28(sp)
+00017a72  a3070100  sb zero, 15(sp)
+00017a76  2305f100  sb a5, 10(sp)
+00017a7a  efa0bfde  jal ra, 0x12864
+00017a7e  f240      lw ra, 28(sp)
+00017a80  0561      addi sp, sp, 32
+00017a82  8280      ret
+
+; entry 00017d52 [00017d52,00017dfa) full_direct_CFG_dense_interval
+00017d52  9757ff1f  auipc a5, 0x1fff5
+00017d56  83c787bd  lbu a5, -1064(a5)
+00017d5a  91e7      bnez a5, 0x17d66
+00017d5c  9757ff1f  auipc a5, 0x1fff5
+00017d60  83c707be  lbu a5, -1056(a5)
+00017d64  99cb      beqz a5, 0x17d7a
+00017d66  8146      li a3, 0
+00017d68  13064006  li a2, 100
+00017d6c  8145      li a1, 0
+00017d6e  17050000  auipc a0, 0x0
+00017d72  130545fe  addi a0, a0, -28
+00017d76  6f10cfb8  j 0x9102
+00017d7a  4111      addi sp, sp, -16
+00017d7c  22c4      sw s0, 8(sp)
+00017d7e  1754ff1f  auipc s0, 0x1fff5
+00017d82  1304e4b9  addi s0, s0, -1122
+00017d86  5c40      lw a5, 4(s0)
+00017d88  06c6      sw ra, 12(sp)
+00017d8a  1757ff1f  auipc a4, 0x1fff5
+00017d8e  232df7b8  sw a5, -1126(a4)
+00017d92  eff01fc9  jal ra, 0x17a22
+00017d96  5440      lw a3, 4(s0)
+00017d98  1757ff1f  auipc a4, 0x1fff5
+00017d9c  034767b8  lbu a4, -1146(a4)
+00017da0  9757ff1f  auipc a5, 0x1fff5
+00017da4  83c7f7b7  lbu a5, -1153(a5)
+00017da8  99ee      bnez a3, 0x17dc6
+00017daa  5146      li a2, 20
+00017dac  6362f702  bltu a4, a5, 0x17dd0
+00017db0  83472400  lbu a5, 2(s0)
+00017db4  b240      lw ra, 12(sp)
+00017db6  2244      lw s0, 8(sp)
+00017db8  8507      addi a5, a5, 1
+00017dba  1757ff1f  auipc a4, 0x1fff5
+00017dbe  2302f7b6  sb a5, -1180(a4)
+00017dc2  4101      addi sp, sp, 16
+00017dc4  8280      ret
+00017dc6  637df700  bleu a5, a4, 0x17de0
+00017dca  8146      li a3, 0
+00017dcc  13064006  li a2, 100
+00017dd0  8145      li a1, 0
+00017dd2  17050000  auipc a0, 0x0
+00017dd6  130505f8  addi a0, a0, -128
+00017dda  ef108fb2  jal ra, 0x9102
+00017dde  c9bf      j 0x17db0
+00017de0  93070030  li a5, 768
+00017de4  0145      li a0, 0
+00017de6  1757ff1f  auipc a4, 0x1fff5
+00017dea  231cf7b2  sh a5, -1224(a4)
+00017dee  9757ff1f  auipc a5, 0x1fff5
+00017df2  23a907b2  sw zero, -1230(a5)
+00017df6  b13f      jal 0x17d52
+00017df8  65bf      j 0x17db0
+
+; entry 00017dfa [00017dfa,00017e26) full_direct_CFG_dense_interval
+00017dfa  9757ff1f  auipc a5, 0x1fff5
+00017dfe  a382b7b2  sb a1, -1243(a5)
+00017e02  9757ff1f  auipc a5, 0x1fff5
+00017e06  238e07b0  sb zero, -1252(a5)
+00017e0a  19e6      bnez a2, 0x17e18
+00017e0c  9757ff1f  auipc a5, 0x1fff5
+00017e10  938707b1  addi a5, a5, -1264
+00017e14  dc43      lw a5, 4(a5)
+00017e16  5d8d      or a0, a0, a5
+00017e18  9757ff1f  auipc a5, 0x1fff5
+00017e1c  23a4a7b0  sw a0, -1272(a5)
+00017e20  0145      li a0, 0
+00017e22  6ff01ff3  j 0x17d52
+
+; entry 00017f72 [00017f72,00017f9a) full_direct_CFG_dense_interval
+00017f72  1dc1      beqz a0, 0x17f98
+00017f74  0547      li a4, 1
+00017f76  8547      li a5, 1
+00017f78  630be500  beq a0, a4, 0x17f8e
+00017f7c  fd56      li a3, -1
+00017f7e  8947      li a5, 2
+00017f80  6307d500  beq a0, a3, 0x17f8e
+00017f84  93070002  li a5, 32
+00017f88  6343a700  blt a4, a0, 0x17f8e
+00017f8c  c147      li a5, 16
+00017f8e  0546      li a2, 1
+00017f90  8d45      li a1, 3
+00017f92  3e85      mv a0, a5
+00017f94  6ff07fe6  j 0x17dfa
+00017f98  8280      ret

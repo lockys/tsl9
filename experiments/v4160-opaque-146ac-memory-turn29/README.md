@@ -1,0 +1,7 @@
+# Offline 0x146ac memory-instruction audit
+
+Run `python experiments/v4160-opaque-146ac-memory-turn29/check.py` (also valid with `-O`) and `python experiments/v4160-opaque-146ac-memory-turn29/test_check.py`. Python standard library only.
+
+The complete local source listing and decoded BIN are size/SHA-256 pinned before and after analysis. The BIN maps file offset 0 to address 0x8000. The half-open window `[0x146ac, 0x146c6)` includes the first transfer at 0x146c2, not the callee or the next instruction. A separately transcribed expected instruction list checks exact encodings and boundaries; the two actual compressed memory operations are independently decoded from their instruction bits, including opcode, width, base, offset and data register. All 208 individual window-bit flips are rejected in memory, without modifying inputs. A successful bounded audit reports `bounded_passed: true` but `passed: false` and exits 1: these local checks do not establish an overall pass. Failures report only `passed: false`, `bounded_passed: false`, and an error, without partial findings, and also exit 1. This behavior is the same with optimization enabled.
+
+Static findings: `0x146b4 c.lwsp a0,68(sp)` reads 4 bytes; `0x146c0 c.swsp a0,68(sp)` writes 4 bytes. These are instruction descriptions, not claims of actual execution, effective addresses, register values, aliasing, or callee memory effects. Register state and callee memory are unknown. No ISA simulation, target execution, compiler, or hardware is involved.

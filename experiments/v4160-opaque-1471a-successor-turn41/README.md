@@ -1,0 +1,9 @@
+# 0x1471a conditional successor ledger
+
+Offline static decoding of the actual pinned V4.1.60 BIN (base 0x8000) and `src/native/receive/ota_dispatch_1471a.inc`. Full-file SHA-256 pins are checked before and after, including error paths. A preceding JAL at 0x14716 has destination 0x1008a and link/next PC 0x1471a. This survey assumes that callee returned there and that the address is an instruction boundary; neither reachability nor a callee contract is established. The callee may modify memory and registers. Interpreting stack offsets as the caller's frame requires the ABI stack pointer to have been restored; the survey does not establish that.
+
+The independent literal expected records cover the sequential bytes through the first control transfer, JAL at 0x14738 to 0x8a56 (link 0x1473c). They specify actual compressed encodings, register operands, signed immediates and memory widths. In particular, the block reads a 32-bit word at current sp+72, writes a 32-bit word there and writes one byte at current sp+76. These are instruction effects, not claims of runtime values or memory preservation. `addi a2, sp, 48` in source is encoded as `c.addi4spn`; `li a1, 208` is encoded as `addi`.
+
+Only the encountered forms and checked variants are supported; unsupported/reserved encodings fail closed. Actual individual bit mutations are decoded and checked against literal changed operands, then rejected by the exact window guard. No target execution, emulation, compiler or hardware is used.
+
+Run in this directory using indexed Python `C:\Users\locky\AppData\Local\hermes\hermes-agent\venv\Scripts\python.exe`: `python -B -m unittest -v` and `python -B -O -m unittest -v`. The no-argument `python -B ledger.py` reports JSON and always exits 1 with global `passed: false`; unsupported arguments fail closed. A bounded pass is not a global equivalence claim.

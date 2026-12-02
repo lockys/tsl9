@@ -1,0 +1,7 @@
+# Reference V1.31 heap-release null path
+
+Conditional on the reference carrier and the first-copy mapping checked by `heap_copy_bridge.py`, the candidate instructions at RAM `0x20000110` read word `0x4002420c`, write zero there, execute `fence.i`, then branch at `0x20000120`. If `a0 == 0`, the fall-through stores the saved word to that address and reaches `0x20000126` (`ret`). If `a0 != 0`, the branch goes to `0x20000128` instead; this model stops there. The model stops *before* executing `ret` in the zero case.
+
+The tests use atomic synthetic byte-map accesses and check event order, an injected restore-write fault, and each path-instruction byte after recomputing the digest. Executable instruction bytes are an immutable snapshot, not memory shared with writable data. `fence.i` is recorded as an instruction but cache effects are not simulated; reads/writes do not implement real MMIO side effects. Physical ISA, installed resident, startup completion, interrupts, and reachability remain unproven. In particular, restoring a synthetic memory value is not proof of physical hardware restoration. Nonzero heap-release behavior is not modeled here.
+
+For the previously modeled candidate call from `0x431fc`, the caller reaches the JALR only when `a0 != 0`; that JALR and the helper prefix do not change `a0`. Therefore, without an external state change between these instructions, this specific call cannot enter the null path modeled here. This is a bounded static inference, not a proof about other callers or the device.

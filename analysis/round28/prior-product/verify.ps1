@@ -1,0 +1,10 @@
+param(
+ [ValidateSet('dnd-report','runtime-native','report-packet','report-native','dnd-effects','dnd-freestanding','dnd-actions','dnd-native','dnd-core','gate-integration','observer-integration','can-receive','current-core','coupled','receive-integration','cache-integration','uart-bridge','native-bridge','deep-bridge','system-bridge','ram-bridge','function-bridge','general-ble','reports-counterexample','flow','features','boot-ram','boot-startup','general-helpers','general-deep','general-reports','native-callbacks','flash-page','rom-candidate','rom-kernel','spi-can')]
+ [string]$Suite='gate-integration',
+ [switch]$Cpp
+)
+$ErrorActionPreference='Stop'
+$programRoot=$PSScriptRoot
+$programScript=Join-Path $programRoot ('experiments\tsl9-contract-model\verify-'+$Suite+'.ps1')
+& $programScript -Cpp:$Cpp
+exit $LASTEXITCODE

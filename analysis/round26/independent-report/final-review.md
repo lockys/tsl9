@@ -1,0 +1,13 @@
+# R26 independent selected report review
+
+The reviewed shared `dnd_actions.c` SHA-256 is `2bd619f777ee8beab0cf674e293a54dacb8333fa0c3699b954e8ca9fd7cc2cd2`; its header SHA-256 is `b95d4eb4c6732d549f9038364ba58598aab964765b01f1cfb8c383a916d5ca42` (effects API version 2). This review did not modify product source. Static evidence, baseline differences and native dependencies are in [contract.md](contract.md) and [evidence.json](evidence.json).
+
+The standalone independent test compiled and ran in C11 and C++17 under MSVC 14.44.35207, each with **7 groups, 156 checks, 0 failures**. It linked only the shared module and the independent synthetic-backend test. Four actual local dependencies per run (DA source/header, test source and verifier) had identical hashes before and after compilation/execution. [final-receipts.json](final-receipts.json) records compiler flags, compiler/executable hashes and the exact input identities.
+
+Fresh r2 static decoding separately verified all 321 selected instructions against both canonical rows and original payload bytes; [verify_static.py](verify_static.py) reproduces that read-only check.
+
+No unresolved issue was found in the selected report helper contracts: pending side effects precede producer checks; stride4/sentinel0xFFFE/mode/auth access order are retained; both deferred paths preserve partial/unknown scheduler scalar returns; the direct path stores its timestamp before calling the provider with argument0 and preserves that provider's scalar; arithmetic uses RV32 low32 multiply and unsigned wrapping delta with the 34/35 boundary; clock bit31 may remain unknown; and HALT/TRANSFER preserve preceding writes and stop the subsequent prefix.
+
+The first test run had two failures per language because this independent test initially assigned the native target VA to `boundary_address`. The existing native-call diagnostic schema uses address0 and records the target in the call event. The test was corrected to check that schema plus explicit event target0x13160. No product fix was needed for those failures. The event log also reserves a missing-site sentinel to keep failed assertions inside the test's bounds.
+
+This is a review of the selected shared report helpers and their synthetic primitive effects. It is not a review of the whole R26 change or proof of a physical clock, an actual scheduler, ROM ABI, the report builder0x13160, BLE delivery, board memory placement, startup/interrupt behavior, a linked firmware image, or OTA acceptance. The fixed payload remains V4.1.00, and no original firmware was executed or emulated. No native BIN or device result is asserted.

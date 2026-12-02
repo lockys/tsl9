@@ -1,0 +1,9 @@
+# 0x13a9a conditional boundary
+
+Static parsing only. Reference `firmware-downloads/legacy-options-2026-10-20/BINs/ID-2966-V4.1.60-decoded.bin` is mapped at 0x8000 and pinned by full SHA-256 in `check.py`. The actual reconstructed `src/native/receive/state_events.c` is also pinned. Both are checked before, on the analysis bytes, and after analysis; failures suppress results.
+
+The source labels `tsl9_events_13a96` as original 0x13a96 and describes `sb a0, 41(sp)` followed by the call. This is a **reconstructed source label**, not independent proof of an original function entry. Under the explicit assumption 0x13a96 is an original instruction boundary, the reference has `a304a102` (32-bit `sb a0,41(sp)`) ending exactly at 0x13a9a. There `ef901fa5` is RV32 JAL, rd=1, signed displacement -26032, target 0xd4ea. Thus the candidate is a boundary conditional on that assumption; its independently proven boundary and reachability remain unresolved. Neither a matching encoding nor a reconstruction label establishes execution.
+
+The linear parser accepts only that exact store before the candidate; every other encoding, including any earlier control transfer, truncated or unsupported instruction, fails closed. This is not a general disassembler. Candidate-inside-instruction and input integrity failures are tested. No compiler, target execution, emulator, hardware, or old script imports are used.
+
+Run using indexed interpreter `C:\Users\locky\AppData\Local\hermes\hermes-agent\venv\Scripts\python.exe` with `-B experiments/v4160-d4ea-13a9a-boundaries-turn33/check.py` and with `-B -O` in place of `-B`. Successful analysis intentionally reports `passed: false` and exits 1. Tests: same interpreter with `-B -m unittest discover -s experiments/v4160-d4ea-13a9a-boundaries-turn33 -v`, and again with `-B -O`.

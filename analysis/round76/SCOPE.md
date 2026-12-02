@@ -1,0 +1,33 @@
+# R76: remaining address and data dependencies
+
+Previous goal turn is progress: R75 delivered199 real bodies/24500B/8011ops plus10 guarded relative switch tables/1036B. Destination11 actual jobs and final readback passed; memoryUND137->70. Fresh R75 delivery audit again passed before this scope. No flashable BIN exists.
+
+Start from the actual R75 memory ELF and its exact70 UND set. Inventory every unresolved relocation with original instruction/result references. Read only bounded already-retained canonical code contexts to classify consumers: register/argument flow, loads/stores/copies, callback registration and JALR. An address lying in the application code interval is not sufficient evidence of executable use. An exclusive end is not an existing function entry.
+
+Do not select a new original data/identity/ROM window or manufacture object sizes. Before admitting any original data, derive a finite necessary extent from retained instructions and record exact bounds and purpose in an appended scope phase. Guarded offset tables must be rebuilt with semantic relocations, not absolute-layout assumptions. Unknown data may remain unresolved while unrelated proven code proceeds.
+
+New executable bodies require an actual direct edge or a proved code consumer; fresh local RV32 decoding, exact original bytes, contiguous reachable CFG and explicit boundary checks are mandatory. Existing R75 code/layout/memory/source guards and all sealed older packages remain intact. Stage implementation here before the persistently authorized update to C:/Users/locky/Documents/projects/re-tsl9, with preimage backups and actual destination C/C++ validation.
+
+All work is local and offline. No original/rebuilt RV32 execution or emulation, network/API/upload/download/install, live BLE/CAN/UART/SPI/Flash, real UID/VIN/key use, activation/provisioning bypass, changed safety comparisons/failure paths, fake providers, zero objects for opaque payloads, or ignored-unresolved linking. Hardware/MCU/PCB/crystal, complete BOOT/root, residentROM ABI/callability, RAM0/4/8, IRQ/stack, final VMA/LMA and original OTA acceptance remain unproved. Existing unanswered hardware-identification request remains pending; do not repeatedly ask for the same information.
+
+## Proven code consumers:27 candidate entries
+
+Retained code and independent reference analysis establish27 candidate entry addresses:103EC/10442/1044E/1046A/1055C/17AC6/A20E/A2F2/A3F4/A400/A9F4/A9FE/AA0E/B072/B480/D3B2/D62E/D63A/D646/D652/DF44/ECEA/ED9A/F31C/F9D4/FA14/FBF6. The first four reach106B8:106BA moves incominga0 to a5 and106C2 JALRs a5. The other23 reach9102 callback registration, which stores their address at a shared slot+4;8FF8 later loads that field at901E and JALRs a3 at9036. A9FE/AA0E pass throughAA6C:AAB8 moves the callbacka4 into a0, AABA tail9102. D62E/D63A/D646/D652 pass through conditionalD76C/D798 registration. Preserve each originating HI/LO, real consumer and conditions in the reference contract; these are not execution/timing guarantees.
+
+Admit only these code candidates and necessary direct descendants within8000..<19A78. Bound new code to256 bodies/32768 bytes and cap each candidate at the next known/pending entry. Quarantine any noncontiguous CFG, invalid instruction, computed JR without a declared bounded table, or ambiguous boundary. Fresh r2 decode must exactly match retained canonical instruction bytes/opcodes. Keep199FC excluded:1297E passes it as a1 copy-source to19944 with raw a2=110, and it has no code consumer. No original data windows are admitted by this code phase.
+
+## Exact call wording and completed code phase
+
+The preceding phase's phrase "AABA tail9102" is a wording error: retained canonical bytes and the executable capture assertion both identify AABA as4B JAL ra,9102, rd1, returning viaAABE/AAA0. This is a normal call, not a tail transfer; no instruction or code-consumer result changes. Keep the earlier scope prefix and the successful capture's scope identity intact, rather than rewriting phase history.
+
+callback-closure-code.json proves37 newly admitted code bodies/2276B/738 instructions, including all27 candidate entries and10 necessary direct descendants. No pending/quarantined/stopped entries remain in this bounded code closure. It admits no data and does not prove indirect runtime execution, all application behavior or hardware readiness.
+
+## Finite data admission
+
+data-window-scope.json records30 reference windows/27 disjoint groups/546 bytes before original payload selection. Admit exactly these end-exclusive ranges:199FC..19A6A,19B40..19B70,19D70..19D73,1A0C8..1A0EA,1A0EC..1A10E,1A110..1A17A,1A17C..1A18C,1A1B0..1A1BF,1A1C0..1A1CF,1A1D0..1A1DF,1A240..1A244,1A248..1A24F,1A250..1A263,1A264..1A269,1A26C..1A277,1A278..1A27D,1A280..1A284,1A288..1A295,1A298..1A29E,1A2A0..1A2A8,1A2AC..1A2B2,1A2B4..1A2BE,1A2C0..1A2C2,1A2C4..1A2CD,1A334..1A338,1A7A0..1A7B5,1A7D0..1A7E0. No adjacent gap or other unknown data is admitted.
+
+The contract distinguishes9 direct byte lookups,15 bounded compare operands,2 bounded copy operands,3 producer-installed U16 table windows and the retained19944 copy-source window. The observed/requested union is545B; one additional original byte at1A7D8 is selected only to carry its referenced numeric base before the observed offsets1..7. It is not zero padding or evidence of an eighth observed element. Rebuild original byte values in27 readonly groups with30 exact-point OBJECT providers; group merging must preserve every byte and address offset, without duplicating overlaps or inventing source object extents.
+
+Conditional premises remain explicit: compare/copy windows use the expected slot4003C/4004C ABI; the cached WCHV1.40 header documents BOOL tmos_memcmp (TRUE means equal, unlike libc memcmp), but does not prove the actual hardware/library version or provider callability. Do not replace the original boolean semantics. Installed U16 windows require the corresponding producer-installed pointer/count pair to remain valid; other writers and runtime timing are not thereby excluded. The local19944 copy requires its original alignment/wrap/overlap contracts, which must be preserved. Captured window sizes are not original structure/object-size proof.
+
+Before exporting literal bytes, stop any slice containing an apparent VIN/credential marker without printing its contents. Record only bounds and hashes in reports; no network or external transmission. Seven remaining state-bound lookups, four ABI/descriptor extents, ROM provider and physical stack remain unresolved. These data captures do not authorize activation/provisioning changes, safety-check changes, target execution or a flashable-image claim.

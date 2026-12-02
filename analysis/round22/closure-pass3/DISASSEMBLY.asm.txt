@@ -1,0 +1,80 @@
+; R22 configured-action/reset dependency intervals; original target never executed.
+
+; 00009ab0 [00009ab0,00009ac2) dense_direct_CFG_interval
+00009ab0  8547      li a5, 1
+00009ab2  2388f10a  sb a5, 176(gp)
+00009ab6  0947      li a4, 2
+00009ab8  b7170140  lui a5, 0x40011
+00009abc  23aae780  sw a4, -2028(a5)
+00009ac0  8280      ret
+
+; 0000b480 [0000b480,0000b4ee) dense_direct_CFG_interval
+0000b480  0111      addi sp, sp, -32
+0000b482  5000      addi a2, sp, 4
+0000b484  a945      li a1, 10
+0000b486  0545      li a0, 1
+0000b488  06ce      sw ra, 28(sp)
+0000b48a  efc05fe1  jal ra, 0x829e
+0000b48e  83476100  lbu a5, 6(sp)
+0000b492  8dcf      beqz a5, 0xb4cc
+0000b494  13053100  addi a0, sp, 3
+0000b498  a3010100  sb zero, 3(sp)
+0000b49c  ef10801e  jal ra, 0xc684
+0000b4a0  15c5      beqz a0, 0xb4cc
+0000b4a2  83c74116  lbu a5, 356(gp)
+0000b4a6  e517      addi a5, a5, -7
+0000b4a8  93f7f70f  andi a5, a5, 255
+0000b4ac  0547      li a4, 1
+0000b4ae  6362f702  bltu a4, a5, 0xb4d2
+0000b4b2  8347d100  lbu a5, 13(sp)
+0000b4b6  7d15      addi a0, a0, -1
+0000b4b8  13351500  seqz a0, a0
+0000b4bc  1205      slli a0, a0, 0x4
+0000b4be  bd9b      andi a5, a5, -17
+0000b4c0  5d8d      or a0, a0, a5
+0000b4c2  a306a100  sb a0, 13(sp)
+0000b4c6  4800      addi a0, sp, 4
+0000b4c8  ef70c039  jal ra, 0x12864
+0000b4cc  f240      lw ra, 28(sp)
+0000b4ce  0561      addi sp, sp, 32
+0000b4d0  8280      ret
+0000b4d2  8947      li a5, 2
+0000b4d4  6303e500  beq a0, a4, 0xb4da
+0000b4d8  8547      li a5, 1
+0000b4da  13976700  slli a4, a5, 0x6
+0000b4de  8347c100  lbu a5, 12(sp)
+0000b4e2  93f7f703  andi a5, a5, 63
+0000b4e6  d98f      or a5, a5, a4
+0000b4e8  2306f100  sb a5, 12(sp)
+0000b4ec  e9bf      j 0xb4c6
+
+; 000176cc [000176cc,0001771c) dense_direct_CFG_interval
+000176cc  b7070400  lui a5, 0x40
+000176d0  bc47      lw a5, 72(a5)
+000176d2  0111      addi sp, sp, -32
+000176d4  06ce      sw ra, 28(sp)
+000176d6  2800      addi a0, sp, 8
+000176d8  1d46      li a2, 7
+000176da  8145      li a1, 0
+000176dc  8297      jalr a5
+000176de  a247      lw a5, 8(sp)
+000176e0  371700ff  lui a4, 0xff001
+000176e4  130707c0  addi a4, a4, -1024
+000176e8  93f7f73f  andi a5, a5, 1023
+000176ec  d98f      or a5, a5, a4
+000176ee  3ec4      sw a5, 8(sp)
+000176f0  8357c100  lhu a5, 12(sp)
+000176f4  7977      lui a4, 0xffffe
+000176f6  2800      addi a0, sp, 8
+000176f8  f98f      and a5, a5, a4
+000176fa  0967      lui a4, 0x2
+000176fc  130707f0  addi a4, a4, -256
+00017700  d98f      or a5, a5, a4
+00017702  2316f100  sh a5, 12(sp)
+00017706  8347e100  lbu a5, 14(sp)
+0001770a  93e707f8  ori a5, a5, -128
+0001770e  2307f100  sb a5, 14(sp)
+00017712  eff0fff3  jal ra, 0x17650
+00017716  f240      lw ra, 28(sp)
+00017718  0561      addi sp, sp, 32
+0001771a  8280      ret

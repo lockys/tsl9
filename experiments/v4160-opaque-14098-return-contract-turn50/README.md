@@ -1,0 +1,16 @@
+# Conditional 0x14098 return contract
+
+This is a static, bounded model, not a callable replacement for the machine-frame epilogue. The prior turn49 candidate was read and reasoned about: its five little-endian frame loads and modulo-32-bit stack adjustment are retained; this candidate additionally records `x1 & 0xfffffffe` as a symbolic architectural transfer target. It does not call, dereference, execute or branch to that target. No candidate C or target instructions are executed, compiled, simulated, or run on hardware.
+
+The checker reads and SHA-256 pins the actual decoded V4.1.60 BIN (base 0x8000), actual `src/native/receive/ota_dispatch_1471a.inc`, actual `src/native/receive/ota_epilogue_14098.inc`, and this candidate. Independent handwritten instruction-field decoding checks the incoming JAL and C.J and the entire epilogue, including C.JR x1. At 0x14738 JAL links 0x1473c and targets 0x8a56; **if** that callee returns there, C.J at 0x1473c targets 0x14098. The five C.LWSP loads restore x1, x8, x9, x18, x19 from offsets 188, 184, 180, 176, 172; C.ADDI16SP adds 192; C.JR x1 clears bit zero for its target. The recorded target is not a claim that an instruction fetch succeeds: alignment, exceptions, reachability and behavior at that address are outside the contract. The callee's return, frame preservation, and all prior behavior are assumptions, not established facts. Other registers and memory are unchanged by the modeled epilogue.
+
+Preconditions: ISO C implementation with 8-bit bytes and `uint32_t`/`uintmax_t`; `frame` denotes an explicit live object of at least 192 readable contiguous unsigned-char bytes, corresponding to the little-endian target stack at numeric RV32 `sp`. The target word loads must be aligned, valid and non-trapping with no address wrap in the loaded range. The numeric result SP wraps modulo 2^32. Frame and result storage must not alias; ordinary nonvolatile memory, no concurrent/signal/MMIO effects or intermediate observers, and no alias-dependent observations are permitted. Bytewise reads need not match machine load atomicity. No host byte order is assumed. The return structure records restored registers, SP, and symbolic target; it is not a function pointer.
+
+The checker compares independent structural tokens against actual C, exact source fragments and full pins, decodes actual bytes and rejects every one-bit mutation of both actual windows. Tests mutate actual C text and source text directly in memory. Pins and exact guards are bounded static evidence, not provenance, source-build equivalence or a correctness proof. Full files are independently read before and after, including caught errors; snapshots are not atomic and cannot detect mutate-and-restore. CLI always emits global `passed: false` and exits 1 for every argument list; `bounded_passed` reports only the static checks.
+
+Run indexed Python from repository root, normally and with optimization:
+
+```
+C:\Users\locky\AppData\Local\hermes\hermes-agent\venv\Scripts\python.exe -B -m unittest discover -s experiments/v4160-opaque-14098-return-contract-turn50 -v
+C:\Users\locky\AppData\Local\hermes\hermes-agent\venv\Scripts\python.exe -B -O -m unittest discover -s experiments/v4160-opaque-14098-return-contract-turn50 -v
+```

@@ -1,0 +1,17 @@
+# 0x105c4 current-environment diagnostic — partial, not integration evidence
+
+**Sensitive historical artifacts:** Existing stdout, stderr, depfiles, objects and `result.json` below may contain private paths or preprocessed source. They are preserved unchanged; handle and share them accordingly.
+
+The revised script creates a uniquely named `run-*` directory rather than overwriting prior artifacts. It does not save subprocess stdout, stderr, header paths or command arguments to its result; generated source and objects are still retained and should be treated as potentially sensitive. It requires exactly 112 retained allocated sections, fails distinctly on count, membership or content differences, checks a content mutation, and records split-source hashes before and after processing. It reads subprocess stdin from DEVNULL and bounds each captured stream to 2 MiB with a 120-second direct-process timeout. Pipes are drained concurrently; this is not a process-tree sandbox: descendants inheriting pipes can outlive the direct child, and process creation or OS-level termination itself cannot be strictly time-bounded. No guarantee is made against a hostile compiler. Tests run with `python -B test_diagnostic.py` and `python -B -O test_diagnostic.py`.
+
+The cap is per stream, not a combined limit; only the direct child is killed on timeout or overflow. This is no sandbox and generated files have no size limit. The pinned helper contains both the transform and flag generator; its verified bytes are executed directly. The expected adjusted split hash is independently fixed from the pinned owner and helper transform (and matches the preserved historical split), rather than accepted from the current generated output. Hashes do not protect against a malicious host or transient modification of other inputs.
+
+The following paragraphs describe the **historical** run, not the revised output.
+
+`diagnostic.py` ran fresh original, split-owner and candidate-leaf compilations with the historical receipt's C11 and C++17 compiler flags. Results, commands, `-E -dM` outputs, include search transcripts, `-H` traces, `-MD -MF` depfiles, and objects are in this directory. It deliberately returns nonzero: formal integration, ABI and full BIN equivalence remain unproved.
+
+For each language, the original and split owner had 112 retained allocated sections with identical recorded type, flags, size, alignment and contents; the original target section contains `034535007115133515008280`. This is a bounded section observation, not overall object equivalence. A mutation of one recorded allocated-section projection was detected, but this is not a mutated ELF parser control.
+
+Only the NDK `stdint.h` was observed in the independent include traces. Its hash is recorded in `result.json`; compiler and linker and source pins were checked before and after the successful run. The raw depfiles are not independently parsed or reconciled with the traces, and no complete loaded-tool dependency closure is established. These sequential hashes cannot exclude a transient change between checks. This is neither hermetic nor proof of historical identity.
+
+**Incomplete:** relocation and symbol projections, strict addrsig handling, real original-PC link attempts, real ELF/header mutation and negative controls remain to be implemented. The split declaration was adjusted for C++ linkage; the existing preflight was not modified. No provider was fabricated; no target execution, emulation, installation or flashing was performed.

@@ -1,0 +1,18 @@
+# R47 independent route and SPI filters
+
+Three complete deep functions1290A..1291C,165CC..1660A,16A38..16B20 contain115instructions/312B. The two CAN peers receive raw/boundary/binding metadata checks only. The full cohort is5functions254instructions/730B,9four-byte direct edges including2tails, with noPCpairs. The earlyRET16B1E is included.
+
+Confirmed from bounded raw/canonical/fresh disassembly:
+
+- 1290A tests the entire raw channel. Exactly0 tail-calls12780(source,length); every nonzero value suppliesa3=0 and tail-calls16A38 with the original channel/source/length. It does not choose by the low byte. Both paths return their actual callee result.
+- 16A38 checks unsigned((rawchannel-1)&255)<=1 but keeps the complete channel ins0. Thus257 also passes. Rejection returns the originala0 before frame allocation or ROM pointer fetch. A reconstruction must not add an integer1/2 validity restriction.
+- 165CC allocates16B, writesSW0x20000 atSP8 andSH4 atSP12, yielding halfwords[0,2,4] atSP8/10/12. SP14/15 andSP0..7 are unwritten. Lookup isLHU(SP+8+wrap32(rawchannel<<1)), with no clamp. Raw257 selects relativeSP+522 under ordinary nonwrappingSP, outside that local frame. This is address/initialization evidence, not an observed access/value, portable C undefined-behavior simulation or a repaired input contract.
+- Both165CC branches freshly readGP363. Nonzero mode tail-jumps through fresh ROM4022C witha0=taskbyte,a1=lookuphalfword,a2=1600. Zero mode uses fresh ROM4005C and leavesa2live. The16B frame is restored before eitherJR; the local stack address is not passed as an argument. The final provider return is not synthesized as success.
+- 16A38 uses a64B frame. Under the conditional cached byte-count ABI, ROM40048 clears12B atSP20, and fresh ROM4004C copies min_unsigned(raw32length,12) from the original source. The comparison precedes narrowing: raw256 selects12, rather than0. Without resident provider proof, the local instructions establish the passed raw operands, not actual memory initialization.
+- It invokes wait16750(channel,128), writes registers96/112 with value32, then processes six fresh halfwordsSP20..31. Every ID is masked to low11bits and packed into four bytesSP8..11 as[id>>3,low8(id<<5),0,0]. The register-address table[0,4,8,16,20,24] is rewritten atSP12..17 each iteration; SP18/19 are unwritten but not selected. It finally calls wait(channel,0) and165CC(channel,originalmode), preserving the latter's actual return. Wait failures are ignored if the wait returns; an advancing clock is not guaranteed.
+
+The existing96B burst,84B wait and76B register-write helpers preserve their original stack frames, used saved registers, raw GPIO selection and byte-poll returns. The wait performs unsigned wrap32 clock-delta comparison and may remain unbounded if its opaque clock source does not advance. It and its26B clock shim have no explicitGPload; resident ROM's internalGP/ABI is unknown. The dispatcher explicitly readsGP363. The filter caller assumes saved registers survive opaque providers; no resident ABI is proved.
+
+The [native report](verification.md) records actual C/C++ RED/GREEN and the18-object platform, preserving182prior functions and10prior aliases while proving the new three SPI aliases share their complete old bodies. The [static receipt](static-evidence.json) contains exact PCs/opcodes/bytes and provenance.
+
+All work is offline. No original or reconstructed target is executed/emulated, and no network or hardware interface is used. ROM effects, unknown lookup values, controller/MCU identity, time units, physical filter success, final stack/GP/RAM/IRQ/placement and OTA remain unproved. No final executable image is produced here.

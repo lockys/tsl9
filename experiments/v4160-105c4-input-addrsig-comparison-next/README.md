@@ -1,0 +1,18 @@
+# 105c4 input addrsig comparison (offline)
+
+This is a local observation, not a publication. Run from the repository root:
+
+```
+python -B experiments/v4160-105c4-input-addrsig-comparison-next/test_probe.py
+python -OB experiments/v4160-105c4-input-addrsig-comparison-next/test_probe.py
+python -B experiments/v4160-105c4-input-addrsig-comparison-next/probe.py
+python -OB experiments/v4160-105c4-input-addrsig-comparison-next/probe.py
+```
+
+The probe reads only the six existing objects and the pinned receipt in the **same** `run-xguskl1b` directory. Full SHA-256 pins are in `probe.py` and are checked against both object bytes and the pinned `result.json`. Each input is read at most 1 MiB plus one byte and rejected before hashing if oversized. Missing or altered inputs and the specific structural errors checked by the parser fail closed. The parser is not a general ELF validator: it does not validate every ELF invariant, including null section and symbol records, symbol local/global partitioning, alignment, and all section-specific constraints; unsupported or malformed structures outside its checks may be accepted. Its conclusions apply only to these hash-pinned inputs. No compilation, installation, link, target execution, emulation, flashing or network access is performed. The parser is an ELF32 RISC-V ET_REL subset copied into this isolated experiment from the previous local addrsig probe; it does not accept an unlinked output addrsig as evidence.
+
+Each object's actual `.llvm_addrsig` must have a nonzero `sh_link` to its own unique symbol table. The JSON contains every entry in original order with encoded bytes, index, and linked full symbol fields, preserving multiplicity. Comparison uses exact tuples of name, value, size, binding, type, other, and section name, not numeric indices. These tuples are observable descriptors: equality does **not** establish semantic or section equivalence, and repeated descriptors are counted rather than arbitrarily mapped. Ordered equality and multiset residuals are reported separately; no symbol-name-only mapping is presumed. The one provider move is independently checked via unique symbol metadata, definition bytes and absence of relocations, with split undefined and original/leaf defined; this verifies an object-level move, not semantic equivalence.
+
+For this snapshot, original/split/leaf respectively have 112/111/0 entries and links 205/204/8. Original includes the provider once; neither split nor leaf includes it. The exact multiset residual is **one original-only provider identity**, with no split+leaf-only identities. Ordered sequences differ. Thus the verified provider definition move did **not** preserve its addrsig entry; do not treat these signatures as equivalent. The JSON prints the full residuals and all ordered identities for both modes. C and C++ objects have identical hashes for each role and are not independent evidence.
+
+Tests independently walk raw section, ULEB, symbol and string tables to resolve provider indices, ordered identities and complete residuals; they also check fixed counts, links and residual expectations. Synthetic negatives cover each identity field, multiplicity, ordering, selected malformed structures and ULEB encodings, changed hash, missing file and bounded pre-hash reads using in-memory mocks. They run with and without Python optimization. This does not establish ABI, linker behavior, complete BIN equivalence, or runtime behavior. The only reported hashes are the specified local snapshot's identifiers, not proof of provenance. Raw private paths are not emitted by the probe; do not publish the local artifacts or unreviewed external diagnostic output.

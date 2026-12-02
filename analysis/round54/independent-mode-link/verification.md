@@ -1,0 +1,20 @@
+# Independent R54 verification
+
+Confirmed by [static evidence](static-evidence.json): fixed Runtime SHA256 32639d7d6df2abac1b966a72de663dc1c215165edf4f4ee0b58acc78e0f60bcc at base8000; canonical SHA256 82b198ca3c329b70c1129175a45b12b418b69dedacdbb823817cc4ca6ee9f2c8 remains unchanged. Eight bounded fresh r2 queries agree with raw bytes and every canonical instruction. The only admitted new original table-content read is exactly 1A318..1A334. Opaque adjacent 1A334 and source199FC are never read or individually hashed.
+
+The [RED](red-evidence.json) and [GREEN](unit-evidence.json) independent builds use the same recorded compiler and flags: RV32IMAC/Zicsr, ILP32, no relax, freestanding, C11 or C++17, then ld.lld -r --no-relax. Only authored host checkers execute. RED compilation succeeds and the checker exits1; each language rejects all eight RET stubs and all seven original-offset table literals. GREEN compilation and checker exit0. Thirty type17 JAL records preserve the actual rd (26ra/4x0), 18 HI23/LO24-or25 records preserve nine own-anchor pairs, and seven type35 ADD32/type39 SUB32 pairs resolve each ordinal to case minus exact table base. All nonrelocation bytes match the complete original bodies.
+
+Two S-form pairs use masks preserving rs2, rs1, funct3 and opcode: 105E6/105EA targets stateBFB4-4 with SBzero; 105EE/105F2 targets stateBFB4-3 with SBa0. The first input is truncated to a byte only where the original instruction does so. The actual table is selected by name, because the platform also contains an older 28-byte table. Native literals are zero, but the expression checker includes the literal term. Thirty-six host mutation cases across both languages reject deliberately wrong table metadata without altering any original or native artifact.
+
+The [platform receipt](platform-evidence.json) records actual independent full builds:
+
+| Language | Bytes | SHA256 |
+| --- | --- | --- |
+| C11 | 91396 | 6a178c6f7c0fc51b0717bb7ecfbb127eea7e05de66151e8dcb5390e07dbe61cc |
+| C++17 | 91516 | ac6107ccc11ba697327ee8d808925af5b00310335298788615e4ecfdfbb034fb |
+
+Actual ELF counts are 24 components, 51 public exports, 25 strong hidden aliases, 119 undefined symbols and 822 relocations. No writable allocated section or RELAX relocation occurs. Eight new aliases in four containers prove GLOBAL/FUNC/HIDDEN and identical target section/value/size/bytes. Each language compiles four prior containers with missing-alias checker exit1, then four current containers with exit0. All old functions in those containers remain byte-identical. Old 239 physical bodies and 17 alias names, 19 unchanged raw component hashes, old413RO plus new28RO, old30 table expressions, vector82/62 and reset MEPC18B binding are checked separately. Three old105C8 references now resolve to its complete new body; other old relocation records remain identical.
+
+Snapshot manifests retain source and copy hashes: [RED](red-baseline-manifest.json), [GREEN](green-baseline-manifest.json), [platform](platform-baseline-manifest.json). The complete 264871-byte native stdout capture is retained in generated native-output and compared semantically with the formal platform receipt during the [final audit](final-audit.json). Package inventory excludes generated native directories while retaining source snapshots and formal evidence.
+
+Inferences are limited to relocation expressions and numeric original identities. No RAM is allocated or described as a confirmed original struct. Parameterless C declarations carry original register-entry names; they do not prove a portable C ABI. Strong aliases establish shared native bodies without copying code. Physical ROM, actual PCB/MCU, timing, stack/IRQ behavior, opaque contents, final linker placement, BOOT compatibility and hardware/OTA acceptance remain unknown. 13B5C remains an actual undefined dependency; 104AE and199FC remain opaque addresses. No target execution, emulation, network or hardware operation occurs. This is ET_REL evidence, not a flashable replacement image.

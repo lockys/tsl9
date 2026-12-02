@@ -1,0 +1,59 @@
+# TSL9 C/C++ 重建：R62
+
+目標仍為可在原硬體啟動並相容原藍牙OTA的BIN，目前未達成。新增 [target_ble_dependencies.c](experiments/tsl9-contract-model/src/target_ble_dependencies.c) 的兩個原暫存器入口：17A22..17A84及95EC..9636，合172B／53指令。使用C11／C++17 freestanding inline assembly，保留原本stack讀寫及兩條compressed call/tail。
+
+既有12864、93EE與9388本體可直接共用，無需新alias或資料配置；17A22與95EC兩個舊UND已閉合。平台31components、285physical／324FUNC names、68public／39hidden、1106relocs、136UND。所有舊283本體／322名稱及30個舊component物件bytes保持相同，441B readonly與82vector records未變。
+
+本輪單元＋平台C/C++共552個body/entry checks，兩語host memory checker各2540checks／0failure。552與R61的560所選單元集合不同，不能拿來當完成率或退步／進步百分比。原130列R56-source fixture不變，新增函式沒有新增host語意覆蓋；64當前native guards、47整檔＋6完整prefix保存原53C/H。
+
+- [本輪分析與限制](analysis/round62/README.md)
+- [交付憑據](analysis/round62-delivery.json)
+- [新增函式驗證](experiments/tsl9-contract-model/verify-target-ble-dependencies-native.ps1)
+- [實際本機驗證](verification-local.json)
+
+17A22有partial stack record及先讀後寫，不能自行補零或刪讀。95EC的回傳指標、scheduler結果、記憶體ownership及實際回呼成功仍未知。MCU/PCB、resident ROM/ABI、RAM8初始化、IRQ、最終短跳／記憶體配置及原OTA相容性仍未證。固定來源為伺服器V4.1.00，並非截圖V4.1.60實機dump。沒有ET_EXEC或BIN，未執行／模擬firmware、連線或燒錄硬體。
+
+以下保留歷史輪次內容，數字以各輪次為準。
+
+# TSL9 C/C++ 重建：R61
+
+目標仍是原硬體能啟動、並相容原藍牙 OTA 的 BIN；目前尚未達成。本輪更新已選事件相依函式的 C11/C++17 freestanding 實作，以 C/C++ 檔案中的 RV32/RVC inline assembly 保留原暫存器與指令語意。這些是 ET_REL 靜態比對成果，沒有最終可燒錄映像。
+
+新增 8 個函式、1,252B／442 指令：8386、10BDC、10CFE、10D2E、17DFA、94E6，以及內部 10AF6、17D52。四個 strong hidden alias 共用舊本體，不複製 timer／settings／BLE queue 函式。整合平台有 30 components、283 physical bodies、322 FUNC names、66 public exports、39 hidden aliases、138 個明確未解符號。舊 275 本體／310 名稱、441B readonly 內容與82向量紀錄完整保留。
+
+本輪 C 與 C++ 共560項 native body/entry 比對通過；這是當前檢查集合，不是可燒錄完成百分比，也不和先前輪次加總。兩語 host memory checker 各2540 checks／0 failures，仍採凍結130列 R56-source fixture；新增函式沒有增加該 fixture 的語意涵蓋。
+
+- [本輪分析與限制](analysis/round61/README.md)
+- [本輪交付憑據](analysis/round61-delivery.json)
+- [新增 C 原碼](experiments/tsl9-contract-model/src/target_ble_event_helpers.c)
+- [單元靜態比對](experiments/tsl9-contract-model/verify-target-ble-event-helpers-native.ps1)
+- [本機驗證結果](verification-local.json)
+
+硬體晶片／PCB、resident ROM、RAM8初始化、指標配置與回呼 ABI、IRQ、最終配置及原 OTA 完整相容性仍待證明。17D52 的遞迴保留16B框架，未證終止或堆疊上限。來源仍為伺服器 V4.1.00 映像，並非截圖 V4.1.60 的實機 dump。全程離線，沒有執行 firmware、連線硬體或燒錄。
+
+以下保留舊輪次記錄，舊數字以其輪次為準。
+
+# re-tsl9
+
+以C11／C++17 freestanding重建TSL9，原register entry使用RV32 inline assembly。R60補上11844完整藍牙事件handler，2884B／915指令。**尚無可在原硬體啟動或經原藍牙OTA燒錄的重建BIN**；固定來源為server V4.1.00，非原機V4.1.60。
+
+[來源](experiments/tsl9-contract-model/src/target_ble_event_handler.c)／[介面](experiments/tsl9-contract-model/src/target_ble_event_handler.h)／[驗證器](experiments/tsl9-contract-model/verify-target-ble-event-handler-native.ps1)／[本輪證據](analysis/round60/README.md)／[原機缺口](analysis/round60/native-target-status.md)／[功能盤點](FEATURE-COVERAGE.md)／[交付驗證](verification-local.json)。
+
+原事件優先8000→2→4→8→16→1，處理單一分支返回，保留完整32-bit raw flags XOR remainder；沒有最終u16截位。46組HI/LO（36I/10S）、15JAL與32fresh indirectcalls保留。
+
+共用兩個既有服務本體、既有scheduler alias與三個既有RAM symbol。17個Flash內容、5個直接callee、94E6 callback本體保持真依賴，沒有猜內容、最小配置或dummy。29物件、275實體／310名稱、60public／35hidden、142UND／1028reloc；舊274實體與82vector保持。
+
+~~~powershell
+pwsh -NoProfile -File ./verify-integrity.ps1
+pwsh -NoProfile -File ./verify.ps1 -Suite target-ble-event-handler-native
+pwsh -NoProfile -File ./verify.ps1 -Suite target-ble-event-handler-native -Cpp
+pwsh -NoProfile -File ./verify.ps1 -Suite target-ble-service-events-native
+pwsh -NoProfile -File ./verify.ps1 -Suite image-platform-native
+pwsh -NoProfile -File ./verify.ps1 -Suite image-platform-native -Cpp
+pwsh -NoProfile -File ./verify.ps1 -Suite runtime-memory-layout
+pwsh -NoProfile -File ./verify.ps1 -Suite runtime-memory-layout -Cpp
+~~~
+
+兩語unit各8108B ET_REL；platform109680／109800B。host各2540checks／0failure、60current native guards、50frozen全檔＋3完整source prefixes；130row fixture仍為R56來源子集。
+
+仍缺MCU/PCB/ROM身分、RAMJT建立與ROM/IRQ ABI、V4.1.60差異、layout/stack、完整依賴、final image及BOOT/OTA證據。全程離線，無韌體執行/模擬、硬體或Flash，目標active。

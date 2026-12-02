@@ -1,0 +1,19 @@
+"""R46 exact-byte binding reviewer; imported as pinned function definitions only."""
+def review(o):
+ checks=[];calls=[];pairs=[]
+ for name,lo,hi in SPECS:
+  s=sym(o,name);assert s['type']==2 and o['sections'][s['section']]['flags']&7==6;actual=bytearray(body(o,name));original=bytearray(raw[lo-0x8000:hi-0x8000]);same=len(actual)==hi-lo;passed=same;sites=[]
+  for c in META[name]['calls']:
+   off=c['va']-lo;width=c['width'];ow=int.from_bytes(original[off:off+width],'little');assert c['va']+displacement(ow,width,c['rd'])==c['target_va'];rr=[r for r in o['relocations'] if r['section']==s['section'] and r['offset']==s['value']+off];ok=False;typ=17 if width==4 else 45;mask=0xfff if width==4 else 0xe003
+   if same and len(rr)==1:
+    r=rr[0];t=sym(o,c['symbol']);aw=norm(actual,off,width,mask);norm(original,off,width,mask);target_ok=r['defined'] and t['section'] and t['type']==2 and r['symbol_section']==t['section'] and r['symbol_value']+r['addend']==t['value'] if c['defined'] else not r['defined'] and not t['section'] and r['symbol']==c['symbol'] and r['addend']==0;ok=r['type']==typ and target_ok and aw&mask==ow&mask
+   passed=passed and ok;sites.append(off);calls.append({'caller':name,'site':hex(c['va']),'target':c['symbol'],'original_target':hex(c['target_va']),'target_defined':c['defined'],'width':width,'rd':c['rd'],'type':typ,'verified':bool(ok)})
+  for p in META[name]['pairs']:
+   ho=p['hi']-lo;ll=p['lo']-lo;hw=int.from_bytes(original[ho:ho+4],'little');lw=int.from_bytes(original[ll:ll+4],'little');kind=p['kind'];assert hw&127==0x17 and lw&127 in ((0x23,) if kind=='S' else (3,0x13)) and (hw>>7)&31==(lw>>15)&31;imm=((lw>>25)<<5|((lw>>7)&31)) if kind=='S' else lw>>20;imm-=4096 if imm&2048 else 0;assert (p['hi']+(hw&0xfffff000)+imm)&0xffffffff==p['identity'];mask=0x1fff07f if kind=='S' else 0xfffff;typ=25 if kind=='S' else 24;hr=[r for r in o['relocations'] if r['section']==s['section'] and r['offset']==s['value']+ho];lr=[r for r in o['relocations'] if r['section']==s['section'] and r['offset']==s['value']+ll];ok=False
+   if same and len(hr)==len(lr)==1:
+    h,l=hr[0],lr[0];t=sym(o,p['symbol']);ah=norm(actual,ho,4,0xfff);al=norm(actual,ll,4,mask);norm(original,ho,4,0xfff);norm(original,ll,4,mask);target_ok=h['defined'] and t['section'] and t['type']==2 and h['symbol_section']==t['section'] and h['symbol_value']+h['addend']==t['value'] if p['defined'] else not h['defined'] and not t['section'] and h['symbol']==p['symbol'] and h['addend']==p['target_addend'];ok=h['type']==23 and target_ok and l['type']==typ and l['defined'] and l['symbol_section']==s['section'] and l['symbol_value']==s['value']+ho and l['addend']==0 and ah&0xfff==hw&0xfff and al&mask==lw&mask
+   passed=passed and ok;sites.extend([ho,ll]);pairs.append({'function':name,'hi':hex(p['hi']),'lo':hex(p['lo']),'kind':kind,'original_identity':hex(p['identity']),'target':p['symbol'],'target_defined':p['defined'],'HI_addend':p['target_addend'],'HI_type':23,'LO_type':typ,'LO_own_HI_anchor':True,'verified':bool(ok)})
+  reloc=[r for r in o['relocations'] if r['section']==s['section'] and s['value']<=r['offset']<s['value']+s['size']]
+  if not RED:assert sorted(r['offset']-s['value'] for r in reloc)==sorted(sites)
+  equal=actual==original;passed=passed and equal;checks.append({'function':name,'start':hex(lo),'end_exclusive':hex(hi),'expected_bytes':hi-lo,'actual_bytes':s['size'],'nonrelocation_bytes_equal':equal,'normalized_sha256':hashlib.sha256(actual).hexdigest(),'passed':bool(passed)})
+ return {'body_checks':checks,'call_proofs':calls,'PC_pair_proofs':pairs,'failure_count':sum(not c['passed'] for c in checks),'code_bytes':sum(c['actual_bytes'] for c in checks),'deep_body_bytes':sum(c['actual_bytes'] for c in checks if int(c['start'],16) in DEEP),'peer_Timer_semantics_reviewed':False,'callback_bodies_decoded':False,'ROM_or_typed_ABI_proved':False}

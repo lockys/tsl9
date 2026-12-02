@@ -1,0 +1,20 @@
+# Nine-leaf dependency plan — incomplete, no build approval
+
+`plan.py` constructs a **static, conservative plan**, not an executable build. It verifies exact SHA-256 helper buffers before executing them under non-main names. The reviewed tree proof validates the pinned 440-file baseline and constructs the 442-file candidate in memory; the reviewed materializer's path validator checks that candidate without writing it. The reviewed flags join checks both pinned historical argv receipts and its pinned helper chain; the disabled build-attempt script is only read and hashed by the tree proof, never executed. Neither candidate code nor a compiler, linker, objcopy, or target is executed. No historical run, repository `src/`, or hardware is modified.
+
+JSON records enumerate 149 units in each of C11 and C++17, including source path, exact root-normalized historical argv and object label, categorical ordinary/data/leaf comparison, and receipt line. These are historical helper-call receipts, not a complete OS trace, proof of successful compilation, object contents or authenticated toolchain. Four ordinary rows recovered by the join are provisional. The 442-file candidate retains its old manifest and guards; it is not an approved generated tree. `direct_literal_includes` scans each unit's actual in-memory bytes; a quoted local tree match is only a lexical candidate, **not** proof of include search resolution. Conditional, macro-generated, indirect and transitive includes are not resolved. This includes `stdio.h`: its toolchain-provided header path and bytes, resource directory, include search order, and all transitive headers remain unknown; absence from a particular direct list does not prove absence from its transitive closure.
+
+The graph makes each object depend on its tree source and explicit unresolved compiler/resource, generator, and header nodes. Each language's conceptual link depends on its 149 objects plus unresolved linker/script/runtime nodes. The emitted topological order is valid for this **partial graph**, where missing nodes are placeholders, not satisfied prerequisites or an executable schedule. Exact generator variables and complete ninth patch/jobs AST, compiler executable/loader/resource bytes, include paths and headers, linker inputs/order/script/libraries, linker and objcopy bytes remain unresolved. No compile should be attempted until independently closed.
+
+Bounded prior evidence only: the 10402 isolated ET_REL diagnostic identified hidden undefined `tsl9_witness_10402` (the positive control used 0x20004050); 10408 has hidden undefined `tsl9_witness_10408`. The reference 0x10470 JAL targets 0x10402; the prior eight-leaf caller-alias proof identifies 0x139aa JAL to 0x10408 and the ET_REL alias `tsl9_events_external_10408`. Those are previous bounded observations, not re-analysis of the eight ET_REL objects in this plan, exhaustive caller mapping, or evidence of an integrated link. The source tree proof independently checks the 10402 reference bytes. Neither local pins nor the receipts authenticate themselves externally; Python, filesystem and reviewed helpers remain trusted, with non-atomic reads and TOCTOU limitations. No external signature, build provenance, runtime, hardware, ABI, full relocation or image correctness is claimed.
+
+Replay from repository root (plan deliberately emits `passed:false` and exits 1 in both modes):
+
+```
+python -B experiments/v4160-nine-leaf-build-dependency-plan/plan.py
+python -O -B experiments/v4160-nine-leaf-build-dependency-plan/plan.py
+python -B experiments/v4160-nine-leaf-build-dependency-plan/test_plan.py
+python -O -B experiments/v4160-nine-leaf-build-dependency-plan/test_plan.py
+```
+
+Tests mutate actual joined in-memory records for duplicates, overlapping record lines and objects, unknown source and missing record, and separately check cycle and dangling-edge rejection and every edge of the real plan's topological order. They do not establish comprehensive negative coverage or resolve the missing nodes.

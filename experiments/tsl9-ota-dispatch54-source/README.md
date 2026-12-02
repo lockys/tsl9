@@ -1,0 +1,9 @@
+# OTA dispatcher continuation [0x14a24, 0x14a40)
+
+The existing static instruction record `experiments/tsl9-v4160-startup/src/gatt_ingress_native.c` identifies three incoming branches to 0x14a24. The 28-byte continuation sets a2=1 and a1=0, forms the PC-relative address 0x9508, calls 0x94ee, sets a1=0 and a0=s1, calls 0x13f7e, then jumps to the dispatcher epilogue at 0x14098. This is a dispatcher-frame fragment, not a standalone function. The meanings of the calls and runtime behavior are not established by this comparison.
+
+The candidate builder compiles `src/native/receive/ota_dispatch_14a24.inc` as C and C++, checks section, symbol, and three JAL relocations, links at the original address, and compares all 28 bytes with the original carrier before substitution. The AUIPC/addi pair is intentionally tied to this original address. The conditional full-payload link separately still uses the opaque carrier; it is not proof that this fragment was linked as native code into a complete executable.
+
+With Android NDK 27.1 LLVM, `scripts/verify-full-source-isolation.py` passed in an external source-only tree (249 inputs). Both candidate builds passed original-address comparison, and both 76,800-byte outputs have SHA-256 `28697eab551bd9b3ca74a69c44db24fc02e07bedbb5bf02380e4bcb1a390ce89`. A synthetic conditional-link failure and a mutation of `c.li a2, 1` to `c.li a2, 2` each stopped candidate production. Mutation is exercised in the first (C) build, not independently in both modes.
+
+The isolated inputs include opaque original bytes; strict linking still leaves the resident ROM entry undefined. Static comparison does not establish ROM/ABI compatibility, execution, boot, OTA persistence, or hardware safety. No hardware test was performed; these images are not validated for flashing. REA tools were unavailable; observations are from the existing static record and local toolchain, not REA evidence.

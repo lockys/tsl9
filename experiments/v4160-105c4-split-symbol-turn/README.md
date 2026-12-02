@@ -1,0 +1,9 @@
+# 105c4 fresh split symbol observation
+
+`observe.py` is a source copy of the reviewed fresh-split experiment, extended locally; it neither imports nor executes the older helper. It compiles the exact in-memory replacement in temporary files under the same pinned tool, input, environment and header-closure checks. No target code is executed.
+
+The ELF32 parser reads the actual fresh symtab, linked strtab and relocation entries, validating lengths and bounds. Section indices are converted to section names; the comparison is a multiset of `(name, binding, type, visibility, section, value, size)`, including empty and local symbols and mapping symbols. Only the exact target name is excluded. The original must have one global function definition of size 12 in the target section, and the split one global undefined symbol; references are compared by section, offset, type and addend. Aliases at the target address are rejected.
+
+On this machine both C and C++ observations have two matching target relocations and the expected definition-to-undefined transition. **Non-target symbol multisets do not match**: among other differences, source-file symbols use different temporary basenames and mapping symbols are renumbered after the removed section. These entries are deliberately not discarded or normalized away. `symbol_check` means the guarded local inspection completed, not that non-target symbols match. `passed` remains false and the CLI exits 1. No full relocation, link, runtime, hardware or provenance claim is made.
+
+Run `python -m unittest discover -s experiments/v4160-105c4-split-symbol-turn -v` and repeat with `python -O`. Tests use real freshly compiled objects and in-memory mutations; the experiment requires the pinned local NDK and inputs. Hash checks and temporary copies do not eliminate races or the need to trust the host and tools.

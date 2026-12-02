@@ -1,0 +1,1087 @@
+param([switch]$Cpp)
+$ErrorActionPreference='Stop'
+$nativeRoot=$PSScriptRoot
+$nativeTools='C:\Users\locky\AppData\Local\Android\Sdk\ndk\27.1.12297006\toolchains\llvm\prebuilt\windows-x86_64\bin'
+$nativeClang=Join-Path $nativeTools 'clang.exe'
+$nativeMode=if($Cpp){'image-platform-native-cpp'}else{'image-platform-native-c'}
+$nativeBuild=Join-Path $nativeRoot ('build/'+$nativeMode)
+[IO.Directory]::CreateDirectory($nativeBuild)|Out-Null
+$nativeObject=Join-Path $nativeBuild ('image-platform-native-'+[Guid]::NewGuid().ToString('N')+'.o')
+$nativeFiles=@('src/startup_clock.c','src/startup_clock.h','src/dnd_actions.h','src/target_reset.c','src/target_reset.h','src/target_irq.c','src/target_irq.h','src/target_vectors.c','src/target_vectors.h','src/target_events.c','src/target_events.h','src/target_peripherals.c','src/target_peripherals.h','src/target_runtime_entry.c','src/target_runtime_entry.h','src/target_board_init.c','src/target_board_init.h','src/target_scheduler_gpio.c','src/target_scheduler_gpio.h','src/target_config_storage.c','src/target_config_storage.h','src/target_ble_platform.c','src/target_ble_platform.h','src/target_ble_services.c','src/target_ble_services.h','src/target_rf_runtime.c','src/target_rf_runtime.h','src/target_rf_queue.c','src/target_rf_queue.h','src/target_can_transmit.c','src/target_can_transmit.h'|ForEach-Object {Join-Path $nativeRoot $_})+@($PSCommandPath,(Join-Path $nativeRoot '../../apk-analysis/tsl9-server-current/TSL9-runtime-api-payload.bin'))
+$nativeLld=Join-Path $nativeTools 'ld.lld.exe'
+$nativeBefore=@{};foreach($nativePath in $nativeFiles){$nativeBefore[$nativePath]=(Get-FileHash -LiteralPath $nativePath -Algorithm SHA256).Hash.ToLowerInvariant()}
+$nativeFlags=@('--target=riscv32-unknown-elf','-march=rv32imac_zicsr','-mabi=ilp32','-mno-relax','-ffreestanding','-fno-builtin','-fno-stack-protector','-fno-unwind-tables','-fno-asynchronous-unwind-tables','-fno-pic','-Oz','-Wall','-Wextra','-Werror')
+$nativeFlags+=if($Cpp){@('-x','c++','-std=c++17','-fno-exceptions','-fno-rtti')}else{@('-x','c','-std=c11')}
+$nativeObjects=@();$nativePartRecords=@()
+foreach($nativeUnit in @('startup_clock','target_reset','target_irq','target_vectors','target_events','target_peripherals','target_runtime_entry','target_board_init','target_scheduler_gpio','target_config_storage','target_ble_platform','target_ble_services','target_rf_runtime','target_rf_queue','target_can_transmit')){
+ $nativePart=Join-Path $nativeBuild ($nativeUnit+'-'+[Guid]::NewGuid().ToString('N')+'.o')
+ & $nativeClang @nativeFlags -c (Join-Path $nativeRoot ('src/'+$nativeUnit+'.c')) -o $nativePart
+ if($LASTEXITCODE -ne 0){throw ('Freestanding component compile failed: '+$nativeUnit)}
+ $nativeObjects+=@($nativePart)
+ $nativePartRecords+=@([pscustomobject]@{object=$nativePart;object_sha256=(Get-FileHash -LiteralPath $nativePart -Algorithm SHA256).Hash.ToLowerInvariant();object_bytes=(Get-Item -LiteralPath $nativePart).Length})
+}
+& $nativeLld -r --no-relax @nativeObjects -o $nativeObject
+if($LASTEXITCODE -ne 0){throw 'Relocatable reset-and-clock link failed'}
+$nativeBytes=[IO.File]::ReadAllBytes($nativeObject)
+function Read-Native16([int]$offset){[BitConverter]::ToUInt16($nativeBytes,$offset)}
+function Read-Native32([int]$offset){[BitConverter]::ToUInt32($nativeBytes,$offset)}
+function Read-NativeName([int]$start){
+ $end=$start;while($end -lt $nativeBytes.Length -and $nativeBytes[$end] -ne 0){$end++}
+ if($end -eq $nativeBytes.Length){throw 'Unterminated ELF name'}
+ [Text.Encoding]::ASCII.GetString($nativeBytes,$start,$end-$start)
+}
+if([Text.Encoding]::ASCII.GetString($nativeBytes,1,3) -ne 'ELF' -or $nativeBytes[0] -ne 127 -or $nativeBytes[4] -ne 1 -or $nativeBytes[5] -ne 1){throw 'Expected ELF32 little endian'}
+if((Read-Native16 16) -ne 1 -or (Read-Native16 18) -ne 243 -or (Read-Native32 24) -ne 0){throw 'Expected RISC-V ET_REL, entry0'}
+$nativeSh=Read-Native32 32;$nativeShSize=Read-Native16 46;$nativeShCount=Read-Native16 48;$nativeShStrings=Read-Native16 50
+if($nativeShSize -ne 40 -or $nativeShStrings -ge $nativeShCount -or $nativeSh+$nativeShCount*40 -gt $nativeBytes.Length){throw 'Invalid ELF section table'}
+$nativeSections=@()
+for($i=0;$i -lt $nativeShCount;$i++){
+ $offset=$nativeSh+$i*40
+ $nativeSections+=@([pscustomobject]@{index=$i;name_index=(Read-Native32 $offset);type=(Read-Native32 ($offset+4));flags=(Read-Native32 ($offset+8));offset=(Read-Native32 ($offset+16));size=(Read-Native32 ($offset+20));link=(Read-Native32 ($offset+24));info=(Read-Native32 ($offset+28));entry_size=(Read-Native32 ($offset+36))})
+}
+$nativeNames=$nativeSections[$nativeShStrings].offset
+$nativeUndefined=@();$nativeGlobals=@();$nativeWritable=@();$nativeRelocations=0;$nativeSymbolLookup=@{};$nativeRelocationRecords=@()
+foreach($nativeSection in $nativeSections){
+ $nativeName=Read-NativeName ($nativeNames+$nativeSection.name_index)
+ if($nativeSection.type -ne 8 -and $nativeSection.offset+$nativeSection.size -gt $nativeBytes.Length){throw 'Section outside object'}
+ if(($nativeSection.flags -band 3) -eq 3 -and $nativeSection.size){$nativeWritable+=@($nativeName)}
+ if($nativeSection.type -eq 4 -or $nativeSection.type -eq 9){
+  $nativeEntryBytes=if($nativeSection.type -eq 4){12}else{8}
+  if($nativeSection.entry_size -ne $nativeEntryBytes -or $nativeSection.size%$nativeEntryBytes){throw 'Invalid relocation table'}
+  $nativeRelocations+=$nativeSection.size/$nativeEntryBytes
+  for($j=0;$j -lt $nativeSection.size;$j+=$nativeEntryBytes){
+   $offset=$nativeSection.offset+$j;$nativeInfo=Read-Native32 ($offset+4)
+   $nativeRelocationRecords+=@([pscustomobject]@{section=$nativeName;offset=(Read-Native32 $offset);type=($nativeInfo-band255);symbol_index=($nativeInfo-shr8);symbol_table=$nativeSection.link;symbol='';defined=$false;target_section=$nativeSection.info;addend=$(if($nativeEntryBytes -eq 12){[BitConverter]::ToInt32($nativeBytes,$offset+8)}else{0})})
+  }
+ }
+ if($nativeSection.type -eq 2){
+  if($nativeSection.entry_size -ne 16 -or $nativeSection.link -ge $nativeShCount){throw 'Invalid symbol table'}
+  $nativeStrings=$nativeSections[$nativeSection.link].offset
+  for($j=0;$j -lt $nativeSection.size;$j+=16){
+   $offset=$nativeSection.offset+$j;$nativeSymbol=Read-NativeName ($nativeStrings+(Read-Native32 $offset));$nativeIndex=Read-Native16 ($offset+14)
+   $nativeSymbolLookup[($nativeSection.index.ToString()+':'+($j/16).ToString())]=@{name=$nativeSymbol;index=$nativeIndex;value=(Read-Native32 ($offset+4));size=(Read-Native32 ($offset+8));type=($nativeBytes[$offset+12]-band15);binding=($nativeBytes[$offset+12]-shr4);visibility=($nativeBytes[$offset+13]-band3)}
+   if($nativeSymbol -and $nativeIndex -eq 0){$nativeUndefined+=@($nativeSymbol)}
+   if($nativeSymbol -and $nativeIndex -ne 0 -and (($nativeBytes[$offset+12] -shr 4) -eq 1) -and ($nativeBytes[$offset+13]-band3) -eq 0){$nativeGlobals+=@($nativeSymbol)}
+  }
+ }
+}
+foreach($nativeRelocation in $nativeRelocationRecords){
+ $nativeKey=$nativeRelocation.symbol_table.ToString()+':'+$nativeRelocation.symbol_index.ToString()
+ if(-not $nativeSymbolLookup.ContainsKey($nativeKey)){throw 'Relocation symbol absent'}
+ $nativeRelocation.symbol=$nativeSymbolLookup[$nativeKey].name
+ $nativeRelocation.defined=$nativeSymbolLookup[$nativeKey].index -ne 0
+ if(-not $nativeRelocation.defined -and $nativeRelocation.symbol -notin @('__tsl9_ble_connections_36','__tsl9_ble_service_callbacks','__tsl9_ble_service_state_12','__tsl9_ble_service_state_24','__tsl9_ble_state','__tsl9_bss_end','__tsl9_bss_start','__tsl9_can_rx_slots','__tsl9_can_status_record','__tsl9_config_records','__tsl9_data_end','__tsl9_data_load','__tsl9_data_start','__tsl9_rf_queue','__tsl9_rf_queue_lookup','__tsl9_rf_state','__tsl9_rom_entry','__tsl9_scheduler_slots','__tsl9_timer_state','tsl9_runtime_unported_112be','tsl9_runtime_unported_11844','tsl9_runtime_unported_1290a','tsl9_runtime_unported_12b9c','tsl9_runtime_unported_12fdc','tsl9_runtime_unported_14af8','tsl9_runtime_unported_1524e','tsl9_runtime_unported_16dac','tsl9_runtime_unported_17176','tsl9_runtime_unported_196b0','tsl9_runtime_unported_19736','tsl9_runtime_unported_82c8','tsl9_runtime_unported_85e2','tsl9_runtime_unported_87c4','tsl9_runtime_unported_935c','tsl9_runtime_unported_9432','tsl9_runtime_unported_9936')){throw 'Unexpected unresolved dependency'}
+}
+if($nativeGlobals.Count -ne 32){throw 'Unexpected public ABI symbols'}
+$nativeHidden=@($nativeSymbolLookup.Values|Where-Object {$_.binding -eq 1 -and $_.visibility -eq 2 -and $_.index -ne 0})
+if($nativeHidden.Count -ne 5){throw 'Expected exactly five hidden internal aliases'}
+$nativeAliasProofs=@()
+foreach($aliasSpec in @(@{name='tsl9_internal_rcc_apb1_18e96';target='tsl9_board_rcc_apb1_enable_18e96';bytes=30},@{name='tsl9_internal_rtc_wait_18fc6';target='tsl9_event_rtc_wait_18fc6';bytes=16},@{name='tsl9_internal_scheduler_register_9102';target='tsl9_sgpio_register_9102';bytes=300},@{name='tsl9_internal_periph_clock_81b0';target='tsl9_periph_clock_81b0';bytes=26},@{name='tsl9_internal_can_enqueue_129d8';target='tsl9_periph_can_enqueue_129d8';bytes=92})){
+ $aliases=@($nativeHidden|Where-Object {$_.name -eq $aliasSpec.name});$targets=@($nativeSymbolLookup.Values|Where-Object {$_.name -eq $aliasSpec.target})
+ if($aliases.Count -ne 1 -or $targets.Count -ne 1){throw 'Missing unique shared internal body'}
+ $alias=$aliases[0];$target=$targets[0]
+ if($alias.type -ne 2 -or $alias.size -ne $aliasSpec.bytes -or $target.binding -ne 0 -or $target.type -ne 2 -or $alias.index -ne $target.index -or $alias.value -ne $target.value -or $alias.size -ne $target.size){throw 'Hidden alias must bind the original private function without duplicate code'}
+ $nativeAliasProofs+=@([pscustomobject]@{name=$aliasSpec.name;target=$aliasSpec.target;bytes=$aliasSpec.bytes;global=$true;hidden=$true;type='STT_FUNC';same_section_value_size=$true;duplicate_body=$false})
+}
+
+if($nativeWritable.Count -or $nativeUndefined.Count -ne 36 -or @($nativeUndefined|Where-Object {$_ -notin @('__tsl9_ble_connections_36','__tsl9_ble_service_callbacks','__tsl9_ble_service_state_12','__tsl9_ble_service_state_24','__tsl9_ble_state','__tsl9_bss_end','__tsl9_bss_start','__tsl9_can_rx_slots','__tsl9_can_status_record','__tsl9_config_records','__tsl9_data_end','__tsl9_data_load','__tsl9_data_start','__tsl9_rf_queue','__tsl9_rf_queue_lookup','__tsl9_rf_state','__tsl9_rom_entry','__tsl9_scheduler_slots','__tsl9_timer_state','tsl9_runtime_unported_112be','tsl9_runtime_unported_11844','tsl9_runtime_unported_1290a','tsl9_runtime_unported_12b9c','tsl9_runtime_unported_12fdc','tsl9_runtime_unported_14af8','tsl9_runtime_unported_1524e','tsl9_runtime_unported_16dac','tsl9_runtime_unported_17176','tsl9_runtime_unported_196b0','tsl9_runtime_unported_19736','tsl9_runtime_unported_82c8','tsl9_runtime_unported_85e2','tsl9_runtime_unported_87c4','tsl9_runtime_unported_935c','tsl9_runtime_unported_9432','tsl9_runtime_unported_9936')}).Count){throw 'Unexpected external dependency or writable section'}
+foreach($nativeApi in @('tsl9_runtime_unported_8202','tsl9_runtime_unported_c612','tsl9_runtime_unported_12864','tsl9_runtime_unported_1687e','tsl9_runtime_unported_17650','tsl9_runtime_unported_179ca','tsl9_runtime_unported_1730e','tsl9_runtime_unported_173bc','tsl9_runtime_unported_12388','tsl9_runtime_unported_1986a','tsl9_runtime_unported_8e82','tsl9_runtime_unported_9e2c','tsl9_runtime_unported_14a54','tsl9_runtime_unported_9b2c','tsl9_runtime_unported_9b14','sc_init','sc_run','sc_native_init','tsl9_reset_entry','tsl9_ble_bb_irq','tsl9_ble_lle_irq','tsl9_image_entry','__tsl9_vector_table','tsl9_context_restore_irq','tsl9_exti_5_9_irq','tsl9_rtc_alarm_irq','tsl9_can_rx0_irq','tsl9_timer3_irq','__tsl9_runtime_entry','tsl9_runtime_unported_9a20','tsl9_runtime_unported_19490','tsl9_runtime_unported_9e66')){if($nativeApi -notin $nativeGlobals){throw 'Missing C ABI export'}}
+$irqOriginal=Join-Path $nativeRoot '../../apk-analysis/tsl9-server-current/TSL9-runtime-api-payload.bin'
+if((Get-FileHash -LiteralPath $irqOriginal -Algorithm SHA256).Hash.ToLowerInvariant() -ne '32639d7d6df2abac1b966a72de663dc1c215165edf4f4ee0b58acc78e0f60bcc'){throw 'Original Runtime identity mismatch'}
+$irqBytes=[IO.File]::ReadAllBytes($irqOriginal)
+if($irqBytes.Length -ne 76800){throw 'Unexpected original length'}
+$irqBodies=@();$nativePassed=$true
+foreach($irqExpected in @(@{name='tsl9_ble_bb_irq';start=0x18492;bytes=12},@{name='tsl9_ble_lle_irq';start=0x8490;bytes=134})){
+ $irqSymbols=@($nativeSymbolLookup.Values|Where-Object {$_.name -eq $irqExpected.name})
+ if($irqSymbols.Count -ne 1){throw 'Missing or ambiguous IRQ function'}
+ $irqSymbol=$irqSymbols[0];$irqSection=$nativeSections[$irqSymbol.index]
+ if($irqSymbol.type -ne 2 -or ($irqSection.flags-band6) -ne 6 -or ($irqSection.flags-band1) -ne 0 -or $irqSymbol.value+$irqSymbol.size -gt $irqSection.size){throw 'Invalid IRQ function range'}
+ $irqActual=[byte[]]::new($irqSymbol.size);[Array]::Copy($nativeBytes,$irqSection.offset+$irqSymbol.value,$irqActual,0,$irqSymbol.size)
+ $irqSource=[byte[]]::new($irqExpected.bytes);[Array]::Copy($irqBytes,$irqExpected.start-0x8000,$irqSource,0,$irqExpected.bytes)
+ $irqActualHash=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($irqActual)).ToLowerInvariant()
+ $irqSourceHash=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($irqSource)).ToLowerInvariant()
+ $irqMatch=$irqActual.Length -eq $irqSource.Length -and $irqActualHash -eq $irqSourceHash
+ if(-not$irqMatch){$nativePassed=$false}
+ $irqBodies+=@([pscustomobject]@{name=$irqExpected.name;original_va=$irqExpected.start;expected_bytes=$irqExpected.bytes;actual_bytes=$irqActual.Length;original_body_sha256=$irqSourceHash;compiled_body_sha256=$irqActualHash;exact_original_bytes=$irqMatch})
+}
+
+
+# Resolve the pointer table against original raw words, not inferred IRQ names.
+$vectorSymbols=@($nativeSymbolLookup.Values|Where-Object {$_.name -eq '__tsl9_vector_table'})
+if($vectorSymbols.Count -ne 1){throw 'Missing unique vector object'}
+$vectorSymbol=$vectorSymbols[0];$vectorSection=$nativeSections[$vectorSymbol.index]
+if($vectorSymbol.type -ne 1 -or $vectorSymbol.size -ne 328 -or ($vectorSection.flags-band7) -ne 2 -or $vectorSymbol.value+$vectorSymbol.size -gt $vectorSection.size){throw 'Vector must be readonly allocated 328B object'}
+$vectorRelocs=@($nativeRelocationRecords|Where-Object {$_.target_section -eq $vectorSymbol.index})
+if($vectorRelocs.Count -ne 62){throw 'Expected 62 vector pointer relocations'}
+$vectorPrimitiveBodies=@();$vectorSlots=@();$vectorPassed=$true
+$vectorUnported=@()
+for($slot=0;$slot -lt 82;$slot++){
+ $originalTarget=[BitConverter]::ToUInt32($irqBytes,0x38+4*$slot)
+ $tableOffset=$vectorSymbol.value+4*$slot
+ if((Read-Native32 ($vectorSection.offset+$tableOffset)) -ne 0){throw 'Unrelocated table contains absolute pointer or nonzero addend'}
+ $slotRelocs=@($vectorRelocs|Where-Object {$_.offset -eq $tableOffset})
+ if($originalTarget -eq 0){
+  if($slotRelocs.Count){throw 'Relocation at zero word'}
+  $vectorSlots+=@([pscustomobject]@{word=$slot;original_target=0;kind='observed-zero';relocation=$false})
+  continue
+ }
+ $symbolName=if($originalTarget -eq 0x8000){'tsl9_image_entry'}elseif($originalTarget -eq 0x18492){'tsl9_ble_bb_irq'}elseif($originalTarget -eq 0x8490){'tsl9_ble_lle_irq'}elseif($originalTarget -eq 0x8440){'tsl9_context_restore_irq'}elseif($originalTarget -eq 0x16d22){'tsl9_exti_5_9_irq'}elseif($originalTarget -eq 0x19928){'tsl9_rtc_alarm_irq'}elseif($originalTarget -eq 0x977c){'tsl9_timer3_irq'}elseif($originalTarget -eq 0x12a34){'tsl9_can_rx0_irq'}elseif($originalTarget -in $vectorUnported){'tsl9_vector_unported_'+$originalTarget.ToString('x')}else{'tsl9_default_irq_'+$originalTarget.ToString('x')}
+ if($slotRelocs.Count -ne 1 -or $slotRelocs[0].type -ne 1 -or $slotRelocs[0].addend -ne 0){throw 'Expected one R_RISCV_32 pointer with zero addend'}
+ $reloc=$slotRelocs[0];$relocSymbol=$nativeSymbolLookup[$reloc.symbol_table.ToString()+':'+$reloc.symbol_index.ToString()]
+ $targets=@($nativeSymbolLookup.Values|Where-Object {$_.name -eq $symbolName})
+ if($targets.Count -ne 1){throw ('Missing unique target: '+$symbolName)}
+ $target=$targets[0]
+ if($target.index -eq 0){
+  if($relocSymbol.name -ne $symbolName -or $reloc.defined){throw 'Unported target is not explicit undefined reference'}
+ }else{
+  if($relocSymbol.index -ne $target.index -or $relocSymbol.value+$reloc.addend -ne $target.value){throw 'Pointer relocation does not resolve to real target'}
+ }
+ $vectorSlots+=@([pscustomobject]@{word=$slot;original_target=$originalTarget;symbol=$symbolName;kind=$(if($target.index -eq 0){'unresolved'}else{'defined'});relocation=$true})
+}
+foreach($primitive in @($vectorSlots|Where-Object {$_.symbol -like 'tsl9_default_irq_*'}|Sort-Object symbol -Unique)){
+ $sym=@($nativeSymbolLookup.Values|Where-Object {$_.name -eq $primitive.symbol})[0];$sec=$nativeSections[$sym.index]
+ $expectedSize=if($primitive.original_target -eq 0x1848c){4}else{2}
+ if($sym.type -ne 2 -or ($sec.flags-band7) -ne 6 -or $sym.value+$sym.size -gt $sec.size){throw 'Invalid default primitive function'}
+ $actual=[byte[]]::new($sym.size);[Array]::Copy($nativeBytes,$sec.offset+$sym.value,$actual,0,$sym.size)
+ $original=[byte[]]::new($expectedSize);[Array]::Copy($irqBytes,$primitive.original_target-0x8000,$original,0,$expectedSize)
+ $actualHex=[Convert]::ToHexString($actual).ToLowerInvariant();$originalHex=[Convert]::ToHexString($original).ToLowerInvariant()
+ if($originalHex -ne $(if($expectedSize -eq 4){'73002030'}else{'01a0'})){throw 'Original default classification changed'}
+ $match=$actualHex -eq $originalHex
+ if(-not$match){$vectorPassed=$false}
+ $vectorPrimitiveBodies+=@([pscustomobject]@{symbol=$sym.name;original_va=$primitive.original_target;bytes=$sym.size;original_hex=$originalHex;compiled_hex=$actualHex;exact_original_bytes=$match;section=$sym.index})
+}
+if($vectorPrimitiveBodies.Count -ne 53 -or @($vectorPrimitiveBodies.section|Sort-Object -Unique).Count -ne 53){throw 'Expected 53 separate default functions'}
+$imageSymbol=@($nativeSymbolLookup.Values|Where-Object {$_.name -eq 'tsl9_image_entry'})[0];$imageSection=$nativeSections[$imageSymbol.index]
+if($imageSymbol.type -ne 2 -or $imageSymbol.size -ne 4 -or ($imageSection.flags-band7) -ne 6){throw 'Invalid image entry function'}
+$imageWord=Read-Native32 ($imageSection.offset+$imageSymbol.value)
+$imageReloc=@($nativeRelocationRecords|Where-Object {$_.target_section -eq $imageSymbol.index -and $_.offset -eq $imageSymbol.value})
+if(($imageWord-band0xfff) -ne 0x6f -or $imageReloc.Count -ne 1 -or $imageReloc[0].type -ne 17 -or $imageReloc[0].symbol -ne 'tsl9_reset_entry' -or $imageReloc[0].addend -ne 0){throw 'Expected true JAL x0 reset relocation'}
+$nativePassed=$nativePassed -and $vectorPassed
+
+if($nativeRelocations -ne 404){throw 'Unexpected native relocation count'}
+
+$eventSpecs=@(
+ @{name='tsl9_context_restore_irq';start=0x8440;bytes=78;calls=@()},
+ @{name='tsl9_exti_5_9_irq';start=0x16d22;bytes=76;calls=@()},
+ @{name='tsl9_rtc_alarm_irq';start=0x19928;bytes=28;calls=@(@{offset=10;target=0x18bda;name='tsl9_event_exti_clear_18bda'},@{offset=16;target=0x18fea;name='tsl9_event_rtc_clear_18fea'},@{offset=20;target=0x18fc6;name='tsl9_event_rtc_wait_18fc6'})},
+ @{name='tsl9_event_exti_clear_18bda';start=0x18bda;bytes=10;calls=@()},
+ @{name='tsl9_event_rtc_wait_18fc6';start=0x18fc6;bytes=16;calls=@()},
+ @{name='tsl9_event_rtc_clear_core_18fd6';start=0x18fd6;bytes=20;calls=@()},
+ @{name='tsl9_event_rtc_clear_18fea';start=0x18fea;bytes=4;calls=@(@{offset=0;target=0x18fd6;name='tsl9_event_rtc_clear_core_18fd6'})}
+)
+$eventBodies=@();$eventAllPassed=$true
+foreach($eventExpected in $eventSpecs){
+ $eventSymbols=@($nativeSymbolLookup.Values|Where-Object {$_.name -eq $eventExpected.name})
+ if($eventSymbols.Count -ne 1){throw 'Missing unique event function'}
+ $eventSymbol=$eventSymbols[0];$eventSection=$nativeSections[$eventSymbol.index]
+ if($eventSymbol.type -ne 2 -or ($eventSection.flags-band7) -ne 6 -or $eventSymbol.value+$eventSymbol.size -gt $eventSection.size){throw 'Invalid event code range'}
+ $eventActual=[byte[]]::new($eventSymbol.size);[Array]::Copy($nativeBytes,$eventSection.offset+$eventSymbol.value,$eventActual,0,$eventSymbol.size)
+ $eventSource=[byte[]]::new($eventExpected.bytes);[Array]::Copy($irqBytes,$eventExpected.start-0x8000,$eventSource,0,$eventExpected.bytes)
+ $eventMatch=$eventActual.Length -eq $eventSource.Length
+ $eventCallChecks=@()
+ foreach($eventCall in $eventExpected.calls){
+  $originalWord=[BitConverter]::ToUInt32($eventSource,$eventCall.offset)
+  $originalImm=(($originalWord-shr31)-band1)*0x100000+(($originalWord-shr21)-band0x3ff)*2+(($originalWord-shr20)-band1)*0x800+(($originalWord-shr12)-band255)*0x1000
+  if($originalImm-band0x100000){$originalImm-=0x200000}
+  if(($originalWord-band0x7f) -ne 0x6f -or $eventExpected.start+$eventCall.offset+$originalImm -ne $eventCall.target){throw 'Original symbolic call oracle mismatch'}
+  $calls=@($nativeRelocationRecords|Where-Object {$_.target_section -eq $eventSymbol.index -and $_.offset -eq $eventSymbol.value+$eventCall.offset})
+  $ok=$false
+  if($eventMatch -and $calls.Count -eq 1){
+   $actualWord=[BitConverter]::ToUInt32($eventActual,$eventCall.offset)
+   $ok=$calls[0].type -eq 17 -and $calls[0].addend -eq 0 -and ($actualWord-band0xfff) -eq ($originalWord-band0xfff)
+   $targetSymbols=@($nativeSymbolLookup.Values|Where-Object {$_.name -eq $eventCall.name})
+   if($targetSymbols.Count -ne 1 -or -not$targetSymbols[0].index){$ok=$false}else{
+    $target=$targetSymbols[0];$relocSymbol=$nativeSymbolLookup[$calls[0].symbol_table.ToString()+':'+$calls[0].symbol_index.ToString()]
+    $ok=$ok -and $relocSymbol.index -eq $target.index -and $relocSymbol.value+$calls[0].addend -eq $target.value
+   }
+   # Only JAL immediate bits are excluded; opcode/rd and target proof remain.
+   [BitConverter]::GetBytes([uint32]($actualWord-band0xfff)).CopyTo($eventActual,$eventCall.offset)
+   [BitConverter]::GetBytes([uint32]($originalWord-band0xfff)).CopyTo($eventSource,$eventCall.offset)
+  }
+  if(-not$ok){$eventMatch=$false}
+  $eventCallChecks+=@([pscustomobject]@{offset=$eventCall.offset;original_target=$eventCall.target;symbol=$eventCall.name;jump_relocation_verified=$ok})
+ }
+ $eventActualHash=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($eventActual)).ToLowerInvariant()
+ $eventSourceHash=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($eventSource)).ToLowerInvariant()
+ $eventMatch=$eventMatch -and $eventActualHash -eq $eventSourceHash
+ $eventExpectedRelocs=@($eventExpected.calls).Count
+ $eventActualRelocs=@($nativeRelocationRecords|Where-Object {$_.target_section -eq $eventSymbol.index -and $_.offset -ge $eventSymbol.value -and $_.offset -lt $eventSymbol.value+$eventSymbol.size}).Count
+ if($eventActualRelocs -ne $eventExpectedRelocs){$eventMatch=$false}
+ if(-not$eventMatch){$eventAllPassed=$false}
+ $eventBodies+=@([pscustomobject]@{name=$eventExpected.name;original_va=$eventExpected.start;expected_bytes=$eventExpected.bytes;actual_bytes=$eventSymbol.size;original_normalized_sha256=$eventSourceHash;compiled_normalized_sha256=$eventActualHash;exact_nonrelocated_bytes=$eventMatch;symbolic_jumps=$eventCallChecks})
+}
+$nativePassed=$nativePassed -and $eventAllPassed
+
+
+$peripheralSpecs=@(
+ @{name='tsl9_can_rx0_irq';start=76340;bytes=52;calls=@(@{offset=20;target=101068;name='tsl9_periph_can_capture_18acc';width=4},@{offset=38;target=76248;name='tsl9_periph_can_enqueue_129d8';width=4});pairs=@()},
+ @{name='tsl9_periph_can_capture_18acc';start=101068;bytes=164;calls=@();pairs=@()},
+ @{name='tsl9_periph_can_enqueue_129d8';start=76248;bytes=92;calls=@();pairs=@(@{offset=10;lo_offset=14;original_target=536920116;symbol='__tsl9_can_rx_slots';addend=0;lo_type=24})},
+ @{name='tsl9_timer3_irq';start=38780;bytes=442;calls=@(@{offset=52;target=33200;name='tsl9_periph_clock_81b0';width=4},@{offset=202;target=33200;name='tsl9_periph_clock_81b0';width=4},@{offset=248;target=33200;name='tsl9_periph_clock_81b0';width=4},@{offset=366;target=33200;name='tsl9_periph_clock_81b0';width=4},@{offset=398;target=37836;name='tsl9_periph_timer_stop_93cc';width=2},@{offset=412;target=37836;name='tsl9_periph_timer_stop_93cc';width=2});pairs=@(@{offset=28;lo_offset=32;original_target=536919740;symbol='__tsl9_timer_state';addend=0;lo_type=24},@{offset=64;lo_offset=68;original_target=536919745;symbol='__tsl9_timer_state';addend=5;lo_type=24},@{offset=104;lo_offset=108;original_target=536919746;symbol='__tsl9_timer_state';addend=6;lo_type=24},@{offset=154;lo_offset=158;original_target=536919744;symbol='__tsl9_timer_state';addend=4;lo_type=24},@{offset=206;lo_offset=210;original_target=536919746;symbol='__tsl9_timer_state';addend=6;lo_type=24},@{offset=230;lo_offset=234;original_target=536919740;symbol='__tsl9_timer_state';addend=0;lo_type=25},@{offset=252;lo_offset=256;original_target=536919746;symbol='__tsl9_timer_state';addend=6;lo_type=24},@{offset=278;lo_offset=282;original_target=536919740;symbol='__tsl9_timer_state';addend=0;lo_type=25},@{offset=292;lo_offset=296;original_target=536919745;symbol='__tsl9_timer_state';addend=5;lo_type=25},@{offset=316;lo_offset=320;original_target=536919746;symbol='__tsl9_timer_state';addend=6;lo_type=25},@{offset=348;lo_offset=352;original_target=536919756;symbol='__tsl9_timer_state';addend=16;lo_type=25},@{offset=356;lo_offset=360;original_target=536919748;symbol='__tsl9_timer_state';addend=8;lo_type=24},@{offset=370;lo_offset=374;original_target=536919748;symbol='__tsl9_timer_state';addend=8;lo_type=24},@{offset=380;lo_offset=384;original_target=536919740;symbol='__tsl9_timer_state';addend=0;lo_type=25},@{offset=388;lo_offset=392;original_target=536919748;symbol='__tsl9_timer_state';addend=8;lo_type=25},@{offset=402;lo_offset=406;original_target=536919745;symbol='__tsl9_timer_state';addend=5;lo_type=25},@{offset=420;lo_offset=424;original_target=536919752;symbol='__tsl9_timer_state';addend=12;lo_type=25},@{offset=432;lo_offset=436;original_target=536919744;symbol='__tsl9_timer_state';addend=4;lo_type=25})},
+ @{name='tsl9_periph_clock_81b0';start=33200;bytes=26;calls=@();pairs=@()},
+ @{name='tsl9_periph_timer_stop_93cc';start=37836;bytes=34;calls=@();pairs=@()}
+)
+$peripheralBodies=@();$peripheralAllPassed=$true
+foreach($expected in $peripheralSpecs){
+ $symbols=@($nativeSymbolLookup.Values|Where-Object {$_.name -eq $expected.name})
+ if($symbols.Count -ne 1){throw 'Missing unique peripheral function'}
+ $symbol=$symbols[0];$section=$nativeSections[$symbol.index]
+ if($symbol.type -ne 2 -or ($section.flags-band7) -ne 6 -or $symbol.value+$symbol.size -gt $section.size){throw 'Invalid peripheral function range'}
+ $actual=[byte[]]::new($symbol.size);[Array]::Copy($nativeBytes,$section.offset+$symbol.value,$actual,0,$symbol.size)
+ $original=[byte[]]::new($expected.bytes);[Array]::Copy($irqBytes,$expected.start-0x8000,$original,0,$expected.bytes)
+ $sameLength=$actual.Length -eq $original.Length;$match=$sameLength;$jumpChecks=@();$pairChecks=@()
+ foreach($call in $expected.calls){
+  $sourceValue=if($call.width -eq 4){[BitConverter]::ToUInt32($original,$call.offset)}else{[BitConverter]::ToUInt16($original,$call.offset)}
+  if($call.width -eq 4){
+   if(($sourceValue-band0xfff) -ne 0xef){throw 'Original call must be JAL ra'}
+   $imm=(($sourceValue-shr31)-band1)*0x100000+(($sourceValue-shr21)-band0x3ff)*2+(($sourceValue-shr20)-band1)*0x800+(($sourceValue-shr12)-band255)*0x1000
+   if($imm-band0x100000){$imm-=0x200000};$mask=0xfff;$relocType=17
+  }else{
+   if(($sourceValue-band0xe003) -ne 0x2001){throw 'Original call must be RV32 C.JAL'}
+   $imm=(($sourceValue-shr12)-band1)*2048+(($sourceValue-shr11)-band1)*16+(($sourceValue-shr9)-band3)*256+(($sourceValue-shr8)-band1)*1024+(($sourceValue-shr7)-band1)*64+(($sourceValue-shr6)-band1)*128+(($sourceValue-shr3)-band7)*2+(($sourceValue-shr2)-band1)*32
+   if($imm-band2048){$imm-=4096};$mask=0xe003;$relocType=45
+  }
+  if($expected.start+$call.offset+$imm -ne $call.target){throw 'Original direct call oracle mismatch'}
+  $rr=@($nativeRelocationRecords|Where-Object {$_.target_section -eq $symbol.index -and $_.offset -eq $symbol.value+$call.offset})
+  $ok=$false
+  if($sameLength -and $rr.Count -eq 1){
+   $actualValue=if($call.width -eq 4){[BitConverter]::ToUInt32($actual,$call.offset)}else{[BitConverter]::ToUInt16($actual,$call.offset)}
+   $targets=@($nativeSymbolLookup.Values|Where-Object {$_.name -eq $call.name})
+   if($targets.Count -eq 1 -and $targets[0].index){
+    $rs=$nativeSymbolLookup[$rr[0].symbol_table.ToString()+':'+$rr[0].symbol_index.ToString()]
+    $ok=$rr[0].type -eq $relocType -and $rr[0].addend -eq 0 -and $rs.index -eq $targets[0].index -and $rs.value -eq $targets[0].value -and ($actualValue-band$mask) -eq ($sourceValue-band$mask)
+   }
+   if($call.width -eq 4){
+    [BitConverter]::GetBytes([uint32]($actualValue-band$mask)).CopyTo($actual,$call.offset);[BitConverter]::GetBytes([uint32]($sourceValue-band$mask)).CopyTo($original,$call.offset)
+   }else{
+    [BitConverter]::GetBytes([uint16]($actualValue-band$mask)).CopyTo($actual,$call.offset);[BitConverter]::GetBytes([uint16]($sourceValue-band$mask)).CopyTo($original,$call.offset)
+   }
+  }
+  if(-not$ok){$match=$false}
+  $jumpChecks+=@([pscustomobject]@{offset=$call.offset;original_target=$call.target;symbol=$call.name;bytes=$call.width;relocation_type=$relocType;verified=$ok})
+ }
+ foreach($pair in $expected.pairs){
+  $hi=[BitConverter]::ToUInt32($original,$pair.offset);$lo=[BitConverter]::ToUInt32($original,$pair.lo_offset)
+  if(($hi-band127) -ne 0x17 -or (($hi-shr7)-band31) -ne (($lo-shr15)-band31)){throw 'Original AUIPC/base register oracle mismatch'}
+  $upper=[long]($hi-band4294963200);if($upper-ge2147483648){$upper-=4294967296}
+  if($pair.lo_type -eq 25){
+   if(($lo-band127) -ne 0x23){throw 'Original low must be S form'}
+   $lower=(($lo-shr25)-band127)*32+(($lo-shr7)-band31);$loMask=0x01fff07f
+  }else{
+   if(($lo-band127) -notin @(0x03,0x13)){throw 'Original low must be load/addi I form'}
+   $lower=($lo-shr20)-band4095;$loMask=0xfffff
+  }
+  if($lower-band2048){$lower-=4096}
+  $address=($expected.start+$pair.offset+$upper+$lower)-band4294967295
+  if($address -ne $pair.original_target){throw 'Original PC-relative address oracle mismatch'}
+  $hiRel=@($nativeRelocationRecords|Where-Object {$_.target_section -eq $symbol.index -and $_.offset -eq $symbol.value+$pair.offset})
+  $loRel=@($nativeRelocationRecords|Where-Object {$_.target_section -eq $symbol.index -and $_.offset -eq $symbol.value+$pair.lo_offset})
+  $ok=$false
+  if($sameLength -and $hiRel.Count -eq 1 -and $loRel.Count -eq 1){
+   $ah=[BitConverter]::ToUInt32($actual,$pair.offset);$al=[BitConverter]::ToUInt32($actual,$pair.lo_offset)
+   $anchor=$nativeSymbolLookup[$loRel[0].symbol_table.ToString()+':'+$loRel[0].symbol_index.ToString()]
+   $ok=$hiRel[0].type -eq 23 -and $hiRel[0].symbol -eq $pair.symbol -and -not$hiRel[0].defined -and $hiRel[0].addend -eq $pair.addend -and $loRel[0].type -eq $pair.lo_type -and $loRel[0].addend -eq 0 -and $anchor.index -eq $symbol.index -and $anchor.value -eq $symbol.value+$pair.offset -and ($ah-band0xfff) -eq ($hi-band0xfff) -and ($al-band$loMask) -eq ($lo-band$loMask)
+   [BitConverter]::GetBytes([uint32]($ah-band0xfff)).CopyTo($actual,$pair.offset);[BitConverter]::GetBytes([uint32]($hi-band0xfff)).CopyTo($original,$pair.offset)
+   [BitConverter]::GetBytes([uint32]($al-band$loMask)).CopyTo($actual,$pair.lo_offset);[BitConverter]::GetBytes([uint32]($lo-band$loMask)).CopyTo($original,$pair.lo_offset)
+  }
+  if(-not$ok){$match=$false}
+  $pairChecks+=@([pscustomobject]@{hi_offset=$pair.offset;lo_offset=$pair.lo_offset;original_target=$pair.original_target;symbol=$pair.symbol;addend=$pair.addend;hi_type=23;lo_type=$pair.lo_type;anchor_verified=$ok})
+ }
+ $actualHash=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($actual)).ToLowerInvariant()
+ $originalHash=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($original)).ToLowerInvariant()
+ $bodyRelocs=@($nativeRelocationRecords|Where-Object {$_.target_section -eq $symbol.index -and $_.offset -ge $symbol.value -and $_.offset -lt $symbol.value+$symbol.size}).Count
+ $match=$match -and $actualHash -eq $originalHash -and $bodyRelocs -eq @($expected.calls).Count+2*@($expected.pairs).Count
+ if(-not$match){$peripheralAllPassed=$false}
+ $peripheralBodies+=@([pscustomobject]@{name=$expected.name;original_va=$expected.start;expected_bytes=$expected.bytes;actual_bytes=$symbol.size;nonrelocated_bytes_identical=$match;original_normalized_sha256=$originalHash;compiled_normalized_sha256=$actualHash;symbolic_jumps=$jumpChecks;pc_relative_pairs=$pairChecks})
+}
+$nativePassed=$nativePassed -and $peripheralAllPassed
+
+$entrySpecs=@(
+ @{name='__tsl9_runtime_entry';start=36838;bytes=18;calls=@(@{offset=4;target=37422;name='tsl9_entry_init_922e';width=2;rd=1;defined=$true},@{offset=6;target=33152;name='tsl9_entry_main_8180';width=4;rd=1;defined=$true});pairs=@()},
+ @{name='tsl9_entry_main_8180';start=33152;bytes=42;calls=@(@{offset=30;target=93550;name='tsl9_entry_exti_consume_16d6e';width=4;rd=1;defined=$true},@{offset=34;target=76392;name='tsl9_entry_can_consume_12a68';width=4;rd=1;defined=$true});pairs=@()},
+ @{name='tsl9_entry_init_922e';start=37422;bytes=64;calls=@(@{offset=4;target=99720;name='tsl9_entry_clock_update_18588';width=4;rd=1;defined=$true},@{offset=8;target=39456;name='tsl9_runtime_unported_9a20';width=4;rd=1;defined=$true},@{offset=12;target=103568;name='tsl9_runtime_unported_19490';width=4;rd=1;defined=$true},@{offset=16;target=40550;name='tsl9_runtime_unported_9e66';width=4;rd=1;defined=$true},@{offset=20;target=77788;name='tsl9_runtime_unported_12fdc';width=4;rd=1;defined=$false},@{offset=24;target=36482;name='tsl9_runtime_unported_8e82';width=2;rd=1;defined=$true},@{offset=26;target=39724;name='tsl9_runtime_unported_9b2c';width=4;rd=1;defined=$true},@{offset=30;target=39222;name='tsl9_runtime_unported_9936';width=2;rd=1;defined=$false},@{offset=32;target=40492;name='tsl9_runtime_unported_9e2c';width=4;rd=1;defined=$true},@{offset=36;target=76700;name='tsl9_runtime_unported_12b9c';width=4;rd=1;defined=$false},@{offset=40;target=84564;name='tsl9_runtime_unported_14a54';width=4;rd=1;defined=$true},@{offset=44;target=86606;name='tsl9_runtime_unported_1524e';width=4;rd=1;defined=$false},@{offset=48;target=93612;name='tsl9_runtime_unported_16dac';width=4;rd=1;defined=$false},@{offset=52;target=94582;name='tsl9_runtime_unported_17176';width=4;rd=1;defined=$false},@{offset=60;target=96714;name='tsl9_runtime_unported_179ca';width=4;rd=0;defined=$true});pairs=@()},
+ @{name='tsl9_entry_clock_update_18588';start=99720;bytes=174;calls=@();pairs=@()},
+ @{name='tsl9_entry_exti_consume_16d6e';start=93550;bytes=62;calls=@(@{offset=22;target=92286;name='tsl9_runtime_unported_1687e';width=4;rd=1;defined=$false},@{offset=48;target=92286;name='tsl9_runtime_unported_1687e';width=4;rd=1;defined=$false});pairs=@()},
+ @{name='tsl9_entry_can_consume_12a68';start=76392;bytes=308;calls=@(@{offset=88;target=33480;name='tsl9_runtime_unported_82c8';width=4;rd=1;defined=$false},@{offset=182;target=33282;name='tsl9_runtime_unported_8202';width=4;rd=1;defined=$false},@{offset=190;target=37938;name='tsl9_runtime_unported_9432';width=4;rd=1;defined=$false},@{offset=196;target=39700;name='tsl9_runtime_unported_9b14';width=4;rd=1;defined=$true},@{offset=212;target=76042;name='tsl9_runtime_unported_1290a';width=4;rd=1;defined=$false},@{offset=238;target=76042;name='tsl9_runtime_unported_1290a';width=4;rd=1;defined=$false},@{offset=282;target=75876;name='tsl9_runtime_unported_12864';width=4;rd=1;defined=$false},@{offset=302;target=84728;name='tsl9_runtime_unported_14af8';width=4;rd=1;defined=$false});pairs=@(@{offset=22;lo_offset=26;original_target=536920116;symbol='__tsl9_can_rx_slots';addend=0;lo_type=24})}
+)
+$entryBodies=@();$entryAllPassed=$true
+foreach($expected in $entrySpecs){
+ $symbols=@($nativeSymbolLookup.Values|Where-Object {$_.name -eq $expected.name})
+ if($symbols.Count -ne 1){throw 'Missing unique peripheral function'}
+ $symbol=$symbols[0];$section=$nativeSections[$symbol.index]
+ if($symbol.type -ne 2 -or ($section.flags-band7) -ne 6 -or $symbol.value+$symbol.size -gt $section.size){throw 'Invalid peripheral function range'}
+ $actual=[byte[]]::new($symbol.size);[Array]::Copy($nativeBytes,$section.offset+$symbol.value,$actual,0,$symbol.size)
+ $original=[byte[]]::new($expected.bytes);[Array]::Copy($irqBytes,$expected.start-0x8000,$original,0,$expected.bytes)
+ $sameLength=$actual.Length -eq $original.Length;$match=$sameLength;$jumpChecks=@();$pairChecks=@()
+ foreach($call in $expected.calls){
+  $sourceValue=if($call.width -eq 4){[BitConverter]::ToUInt32($original,$call.offset)}else{[BitConverter]::ToUInt16($original,$call.offset)}
+  if($call.width -eq 4){
+   if(($sourceValue-band0xfff) -ne (0x6f+128*$call.rd)){throw 'Original JAL rd oracle mismatch'}
+   $imm=(($sourceValue-shr31)-band1)*0x100000+(($sourceValue-shr21)-band0x3ff)*2+(($sourceValue-shr20)-band1)*0x800+(($sourceValue-shr12)-band255)*0x1000
+   if($imm-band0x100000){$imm-=0x200000};$mask=0xfff;$relocType=17
+  }else{
+   if(($sourceValue-band0xe003) -ne 0x2001){throw 'Original call must be RV32 C.JAL'}
+   $imm=(($sourceValue-shr12)-band1)*2048+(($sourceValue-shr11)-band1)*16+(($sourceValue-shr9)-band3)*256+(($sourceValue-shr8)-band1)*1024+(($sourceValue-shr7)-band1)*64+(($sourceValue-shr6)-band1)*128+(($sourceValue-shr3)-band7)*2+(($sourceValue-shr2)-band1)*32
+   if($imm-band2048){$imm-=4096};$mask=0xe003;$relocType=45
+  }
+  if($expected.start+$call.offset+$imm -ne $call.target){throw 'Original direct call oracle mismatch'}
+  $rr=@($nativeRelocationRecords|Where-Object {$_.target_section -eq $symbol.index -and $_.offset -eq $symbol.value+$call.offset})
+  $ok=$false
+  if($sameLength -and $rr.Count -eq 1){
+   $actualValue=if($call.width -eq 4){[BitConverter]::ToUInt32($actual,$call.offset)}else{[BitConverter]::ToUInt16($actual,$call.offset)}
+   $targets=@($nativeSymbolLookup.Values|Where-Object {$_.name -eq $call.name})
+   if($targets.Count -eq 1){
+    $rs=$nativeSymbolLookup[$rr[0].symbol_table.ToString()+':'+$rr[0].symbol_index.ToString()]
+    $targetOk=if($call.defined){$targets[0].index -ne 0 -and $rs.index -eq $targets[0].index -and $rs.value -eq $targets[0].value}else{$targets[0].index -eq 0 -and $rs.index -eq 0 -and $rs.name -eq $call.name}
+    $ok=$rr[0].type -eq $relocType -and $rr[0].addend -eq 0 -and $targetOk -and ($actualValue-band$mask) -eq ($sourceValue-band$mask)
+   }
+   if($call.width -eq 4){
+    [BitConverter]::GetBytes([uint32]($actualValue-band$mask)).CopyTo($actual,$call.offset);[BitConverter]::GetBytes([uint32]($sourceValue-band$mask)).CopyTo($original,$call.offset)
+   }else{
+    [BitConverter]::GetBytes([uint16]($actualValue-band$mask)).CopyTo($actual,$call.offset);[BitConverter]::GetBytes([uint16]($sourceValue-band$mask)).CopyTo($original,$call.offset)
+   }
+  }
+  if(-not$ok){$match=$false}
+  $jumpChecks+=@([pscustomobject]@{offset=$call.offset;original_target=$call.target;symbol=$call.name;bytes=$call.width;relocation_type=$relocType;verified=$ok})
+ }
+ foreach($pair in $expected.pairs){
+  $hi=[BitConverter]::ToUInt32($original,$pair.offset);$lo=[BitConverter]::ToUInt32($original,$pair.lo_offset)
+  if(($hi-band127) -ne 0x17 -or (($hi-shr7)-band31) -ne (($lo-shr15)-band31)){throw 'Original AUIPC/base register oracle mismatch'}
+  $upper=[long]($hi-band4294963200);if($upper-ge2147483648){$upper-=4294967296}
+  if($pair.lo_type -eq 25){
+   if(($lo-band127) -ne 0x23){throw 'Original low must be S form'}
+   $lower=(($lo-shr25)-band127)*32+(($lo-shr7)-band31);$loMask=0x01fff07f
+  }else{
+   if(($lo-band127) -notin @(0x03,0x13)){throw 'Original low must be load/addi I form'}
+   $lower=($lo-shr20)-band4095;$loMask=0xfffff
+  }
+  if($lower-band2048){$lower-=4096}
+  $address=($expected.start+$pair.offset+$upper+$lower)-band4294967295
+  if($address -ne $pair.original_target){throw 'Original PC-relative address oracle mismatch'}
+  $hiRel=@($nativeRelocationRecords|Where-Object {$_.target_section -eq $symbol.index -and $_.offset -eq $symbol.value+$pair.offset})
+  $loRel=@($nativeRelocationRecords|Where-Object {$_.target_section -eq $symbol.index -and $_.offset -eq $symbol.value+$pair.lo_offset})
+  $ok=$false
+  if($sameLength -and $hiRel.Count -eq 1 -and $loRel.Count -eq 1){
+   $ah=[BitConverter]::ToUInt32($actual,$pair.offset);$al=[BitConverter]::ToUInt32($actual,$pair.lo_offset)
+   $anchor=$nativeSymbolLookup[$loRel[0].symbol_table.ToString()+':'+$loRel[0].symbol_index.ToString()]
+   $ok=$hiRel[0].type -eq 23 -and $hiRel[0].symbol -eq $pair.symbol -and -not$hiRel[0].defined -and $hiRel[0].addend -eq $pair.addend -and $loRel[0].type -eq $pair.lo_type -and $loRel[0].addend -eq 0 -and $anchor.index -eq $symbol.index -and $anchor.value -eq $symbol.value+$pair.offset -and ($ah-band0xfff) -eq ($hi-band0xfff) -and ($al-band$loMask) -eq ($lo-band$loMask)
+   [BitConverter]::GetBytes([uint32]($ah-band0xfff)).CopyTo($actual,$pair.offset);[BitConverter]::GetBytes([uint32]($hi-band0xfff)).CopyTo($original,$pair.offset)
+   [BitConverter]::GetBytes([uint32]($al-band$loMask)).CopyTo($actual,$pair.lo_offset);[BitConverter]::GetBytes([uint32]($lo-band$loMask)).CopyTo($original,$pair.lo_offset)
+  }
+  if(-not$ok){$match=$false}
+  $pairChecks+=@([pscustomobject]@{hi_offset=$pair.offset;lo_offset=$pair.lo_offset;original_target=$pair.original_target;symbol=$pair.symbol;addend=$pair.addend;hi_type=23;lo_type=$pair.lo_type;anchor_verified=$ok})
+ }
+ $actualHash=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($actual)).ToLowerInvariant()
+ $originalHash=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($original)).ToLowerInvariant()
+ $bodyRelocs=@($nativeRelocationRecords|Where-Object {$_.target_section -eq $symbol.index -and $_.offset -ge $symbol.value -and $_.offset -lt $symbol.value+$symbol.size}).Count
+ $match=$match -and $actualHash -eq $originalHash -and $bodyRelocs -eq @($expected.calls).Count+2*@($expected.pairs).Count
+ if(-not$match){$entryAllPassed=$false}
+ $entryBodies+=@([pscustomobject]@{name=$expected.name;original_va=$expected.start;expected_bytes=$expected.bytes;actual_bytes=$symbol.size;nonrelocated_bytes_identical=$match;original_normalized_sha256=$originalHash;compiled_normalized_sha256=$actualHash;symbolic_jumps=$jumpChecks;pc_relative_pairs=$pairChecks})
+}
+$nativePassed=$nativePassed -and $entryAllPassed
+
+$boardSpecs=@(
+ @{name='tsl9_runtime_unported_9a20';start=39456;bytes=144;calls=@(@{offset=28;width=4;target=102038;name='tsl9_board_rcc_apb1_enable_18e96';rd=1;defined=$true},@{offset=40;width=4;target=102008;name='tsl9_board_rcc_apb2_enable_18e78';rd=1;defined=$true},@{offset=50;width=4;target=102098;name='tsl9_board_rcc_apb1_reset_18ed2';rd=1;defined=$true},@{offset=60;width=4;target=102098;name='tsl9_board_rcc_apb1_reset_18ed2';rd=1;defined=$true},@{offset=70;width=4;target=102068;name='tsl9_board_rcc_apb2_reset_18eb4';rd=1;defined=$true},@{offset=80;width=4;target=102068;name='tsl9_board_rcc_apb2_reset_18eb4';rd=1;defined=$true});pairs=@()},
+ @{name='tsl9_runtime_unported_19490';start=103568;bytes=40;calls=@();pairs=@()},
+ @{name='tsl9_runtime_unported_9e66';start=40550;bytes=40;calls=@();pairs=@()},
+ @{name='tsl9_board_rcc_apb2_enable_18e78';start=102008;bytes=30;calls=@();pairs=@()},
+ @{name='tsl9_board_rcc_apb1_enable_18e96';start=102038;bytes=30;calls=@();pairs=@()},
+ @{name='tsl9_board_rcc_apb2_reset_18eb4';start=102068;bytes=30;calls=@();pairs=@()},
+ @{name='tsl9_board_rcc_apb1_reset_18ed2';start=102098;bytes=30;calls=@();pairs=@()}
+)
+$boardBodies=@();$boardAllPassed=$true
+foreach($expected in $boardSpecs){
+ $symbols=@($nativeSymbolLookup.Values|Where-Object {$_.name -eq $expected.name})
+ if($symbols.Count -ne 1){throw 'Missing unique peripheral function'}
+ $symbol=$symbols[0];$section=$nativeSections[$symbol.index]
+ if($symbol.type -ne 2 -or ($section.flags-band7) -ne 6 -or $symbol.value+$symbol.size -gt $section.size){throw 'Invalid peripheral function range'}
+ $actual=[byte[]]::new($symbol.size);[Array]::Copy($nativeBytes,$section.offset+$symbol.value,$actual,0,$symbol.size)
+ $original=[byte[]]::new($expected.bytes);[Array]::Copy($irqBytes,$expected.start-0x8000,$original,0,$expected.bytes)
+ $sameLength=$actual.Length -eq $original.Length;$match=$sameLength;$jumpChecks=@();$pairChecks=@()
+ foreach($call in $expected.calls){
+  $sourceValue=if($call.width -eq 4){[BitConverter]::ToUInt32($original,$call.offset)}else{[BitConverter]::ToUInt16($original,$call.offset)}
+  if($call.width -eq 4){
+   if(($sourceValue-band0xfff) -ne (0x6f+128*$call.rd)){throw 'Original JAL rd oracle mismatch'}
+   $imm=(($sourceValue-shr31)-band1)*0x100000+(($sourceValue-shr21)-band0x3ff)*2+(($sourceValue-shr20)-band1)*0x800+(($sourceValue-shr12)-band255)*0x1000
+   if($imm-band0x100000){$imm-=0x200000};$mask=0xfff;$relocType=17
+  }else{
+   if(($sourceValue-band0xe003) -ne 0x2001){throw 'Original call must be RV32 C.JAL'}
+   $imm=(($sourceValue-shr12)-band1)*2048+(($sourceValue-shr11)-band1)*16+(($sourceValue-shr9)-band3)*256+(($sourceValue-shr8)-band1)*1024+(($sourceValue-shr7)-band1)*64+(($sourceValue-shr6)-band1)*128+(($sourceValue-shr3)-band7)*2+(($sourceValue-shr2)-band1)*32
+   if($imm-band2048){$imm-=4096};$mask=0xe003;$relocType=45
+  }
+  if($expected.start+$call.offset+$imm -ne $call.target){throw 'Original direct call oracle mismatch'}
+  $rr=@($nativeRelocationRecords|Where-Object {$_.target_section -eq $symbol.index -and $_.offset -eq $symbol.value+$call.offset})
+  $ok=$false
+  if($sameLength -and $rr.Count -eq 1){
+   $actualValue=if($call.width -eq 4){[BitConverter]::ToUInt32($actual,$call.offset)}else{[BitConverter]::ToUInt16($actual,$call.offset)}
+   $targets=@($nativeSymbolLookup.Values|Where-Object {$_.name -eq $call.name})
+   if($targets.Count -eq 1){
+    $rs=$nativeSymbolLookup[$rr[0].symbol_table.ToString()+':'+$rr[0].symbol_index.ToString()]
+    $targetOk=if($call.defined){$targets[0].index -ne 0 -and $rs.index -eq $targets[0].index -and $rs.value -eq $targets[0].value}else{$targets[0].index -eq 0 -and $rs.index -eq 0 -and $rs.name -eq $call.name}
+    $ok=$rr[0].type -eq $relocType -and $rr[0].addend -eq 0 -and $targetOk -and ($actualValue-band$mask) -eq ($sourceValue-band$mask)
+   }
+   if($call.width -eq 4){
+    [BitConverter]::GetBytes([uint32]($actualValue-band$mask)).CopyTo($actual,$call.offset);[BitConverter]::GetBytes([uint32]($sourceValue-band$mask)).CopyTo($original,$call.offset)
+   }else{
+    [BitConverter]::GetBytes([uint16]($actualValue-band$mask)).CopyTo($actual,$call.offset);[BitConverter]::GetBytes([uint16]($sourceValue-band$mask)).CopyTo($original,$call.offset)
+   }
+  }
+  if(-not$ok){$match=$false}
+  $jumpChecks+=@([pscustomobject]@{offset=$call.offset;original_target=$call.target;symbol=$call.name;bytes=$call.width;relocation_type=$relocType;verified=$ok})
+ }
+ foreach($pair in $expected.pairs){
+  $hi=[BitConverter]::ToUInt32($original,$pair.offset);$lo=[BitConverter]::ToUInt32($original,$pair.lo_offset)
+  if(($hi-band127) -ne 0x17 -or (($hi-shr7)-band31) -ne (($lo-shr15)-band31)){throw 'Original AUIPC/base register oracle mismatch'}
+  $upper=[long]($hi-band4294963200);if($upper-ge2147483648){$upper-=4294967296}
+  if($pair.lo_type -eq 25){
+   if(($lo-band127) -ne 0x23){throw 'Original low must be S form'}
+   $lower=(($lo-shr25)-band127)*32+(($lo-shr7)-band31);$loMask=0x01fff07f
+  }else{
+   if(($lo-band127) -notin @(0x03,0x13)){throw 'Original low must be load/addi I form'}
+   $lower=($lo-shr20)-band4095;$loMask=0xfffff
+  }
+  if($lower-band2048){$lower-=4096}
+  $address=($expected.start+$pair.offset+$upper+$lower)-band4294967295
+  if($address -ne $pair.original_target){throw 'Original PC-relative address oracle mismatch'}
+  $hiRel=@($nativeRelocationRecords|Where-Object {$_.target_section -eq $symbol.index -and $_.offset -eq $symbol.value+$pair.offset})
+  $loRel=@($nativeRelocationRecords|Where-Object {$_.target_section -eq $symbol.index -and $_.offset -eq $symbol.value+$pair.lo_offset})
+  $ok=$false
+  if($sameLength -and $hiRel.Count -eq 1 -and $loRel.Count -eq 1){
+   $ah=[BitConverter]::ToUInt32($actual,$pair.offset);$al=[BitConverter]::ToUInt32($actual,$pair.lo_offset)
+   $anchor=$nativeSymbolLookup[$loRel[0].symbol_table.ToString()+':'+$loRel[0].symbol_index.ToString()]
+   $ok=$hiRel[0].type -eq 23 -and $hiRel[0].symbol -eq $pair.symbol -and -not$hiRel[0].defined -and $hiRel[0].addend -eq $pair.addend -and $loRel[0].type -eq $pair.lo_type -and $loRel[0].addend -eq 0 -and $anchor.index -eq $symbol.index -and $anchor.value -eq $symbol.value+$pair.offset -and ($ah-band0xfff) -eq ($hi-band0xfff) -and ($al-band$loMask) -eq ($lo-band$loMask)
+   [BitConverter]::GetBytes([uint32]($ah-band0xfff)).CopyTo($actual,$pair.offset);[BitConverter]::GetBytes([uint32]($hi-band0xfff)).CopyTo($original,$pair.offset)
+   [BitConverter]::GetBytes([uint32]($al-band$loMask)).CopyTo($actual,$pair.lo_offset);[BitConverter]::GetBytes([uint32]($lo-band$loMask)).CopyTo($original,$pair.lo_offset)
+  }
+  if(-not$ok){$match=$false}
+  $pairChecks+=@([pscustomobject]@{hi_offset=$pair.offset;lo_offset=$pair.lo_offset;original_target=$pair.original_target;symbol=$pair.symbol;addend=$pair.addend;hi_type=23;lo_type=$pair.lo_type;anchor_verified=$ok})
+ }
+ $actualHash=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($actual)).ToLowerInvariant()
+ $originalHash=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($original)).ToLowerInvariant()
+ $bodyRelocs=@($nativeRelocationRecords|Where-Object {$_.target_section -eq $symbol.index -and $_.offset -ge $symbol.value -and $_.offset -lt $symbol.value+$symbol.size}).Count
+ $match=$match -and $actualHash -eq $originalHash -and $bodyRelocs -eq @($expected.calls).Count+2*@($expected.pairs).Count
+ if(-not$match){$boardAllPassed=$false}
+ $boardBodies+=@([pscustomobject]@{name=$expected.name;original_va=$expected.start;expected_bytes=$expected.bytes;actual_bytes=$symbol.size;nonrelocated_bytes_identical=$match;original_normalized_sha256=$originalHash;compiled_normalized_sha256=$actualHash;symbolic_jumps=$jumpChecks;pc_relative_pairs=$pairChecks})
+}
+$nativePassed=$nativePassed -and $boardAllPassed
+
+$sgpioSpecs=@(
+ @{name='tsl9_runtime_unported_9b2c';start=39724;bytes=64;calls=@(@{offset=40;width=4;target=37122;name='tsl9_sgpio_register_9102';rd=1;defined=$true},@{offset=56;width=2;target=39426;name='tsl9_sgpio_pin_init_9a02';rd=1;defined=$true},@{offset=62;width=2;target=39630;name='tsl9_sgpio_idle_9ace';rd=0;defined=$true});pairs=@(@{offset=32;lo_offset=36;original_target=39600;symbol='tsl9_sgpio_expire_9ab0';addend=0;lo_type=24;defined=$true})},
+ @{name='tsl9_runtime_unported_9b14';start=39700;bytes=24;calls=@();pairs=@()},
+ @{name='tsl9_sgpio_register_9102';start=37122;bytes=300;calls=@();pairs=@(@{offset=14;lo_offset=18;original_target=536919560;symbol='__tsl9_scheduler_slots';addend=0;lo_type=24;defined=$false},@{offset=100;lo_offset=104;original_target=536919560;symbol='__tsl9_scheduler_slots';addend=0;lo_type=24;defined=$false})},
+ @{name='tsl9_sgpio_pin_init_9a02';start=39426;bytes=30;calls=@(@{offset=20;width=4;target=101596;name='tsl9_sgpio_config_18cdc';rd=1;defined=$true});pairs=@()},
+ @{name='tsl9_sgpio_config_18cdc';start=101596;bytes=194;calls=@();pairs=@()},
+ @{name='tsl9_sgpio_idle_9ace';start=39630;bytes=18;calls=@();pairs=@()},
+ @{name='tsl9_sgpio_expire_9ab0';start=39600;bytes=18;calls=@();pairs=@()}
+)
+$sgpioBodies=@();$sgpioAllPassed=$true
+foreach($expected in $sgpioSpecs){
+ $symbols=@($nativeSymbolLookup.Values|Where-Object {$_.name -eq $expected.name})
+ if($symbols.Count -ne 1){throw 'Missing unique peripheral function'}
+ $symbol=$symbols[0];$section=$nativeSections[$symbol.index]
+ if($symbol.type -ne 2 -or ($section.flags-band7) -ne 6 -or $symbol.value+$symbol.size -gt $section.size){throw 'Invalid peripheral function range'}
+ $actual=[byte[]]::new($symbol.size);[Array]::Copy($nativeBytes,$section.offset+$symbol.value,$actual,0,$symbol.size)
+ $original=[byte[]]::new($expected.bytes);[Array]::Copy($irqBytes,$expected.start-0x8000,$original,0,$expected.bytes)
+ $sameLength=$actual.Length -eq $original.Length;$match=$sameLength;$jumpChecks=@();$pairChecks=@()
+ foreach($call in $expected.calls){
+  $sourceValue=if($call.width -eq 4){[BitConverter]::ToUInt32($original,$call.offset)}else{[BitConverter]::ToUInt16($original,$call.offset)}
+  if($call.width -eq 4){
+   if(($sourceValue-band0xfff) -ne (0x6f+128*$call.rd)){throw 'Original JAL rd oracle mismatch'}
+   $imm=(($sourceValue-shr31)-band1)*0x100000+(($sourceValue-shr21)-band0x3ff)*2+(($sourceValue-shr20)-band1)*0x800+(($sourceValue-shr12)-band255)*0x1000
+   if($imm-band0x100000){$imm-=0x200000};$mask=0xfff;$relocType=17
+  }else{
+   $compressedOpcode=if($call.rd -eq 0){0xa001}else{0x2001}
+   if(($sourceValue-band0xe003) -ne $compressedOpcode){throw 'Original RV32 C.J/C.JAL rd oracle mismatch'}
+   $imm=(($sourceValue-shr12)-band1)*2048+(($sourceValue-shr11)-band1)*16+(($sourceValue-shr9)-band3)*256+(($sourceValue-shr8)-band1)*1024+(($sourceValue-shr7)-band1)*64+(($sourceValue-shr6)-band1)*128+(($sourceValue-shr3)-band7)*2+(($sourceValue-shr2)-band1)*32
+   if($imm-band2048){$imm-=4096};$mask=0xe003;$relocType=45
+  }
+  if($expected.start+$call.offset+$imm -ne $call.target){throw 'Original direct call oracle mismatch'}
+  $rr=@($nativeRelocationRecords|Where-Object {$_.target_section -eq $symbol.index -and $_.offset -eq $symbol.value+$call.offset})
+  $ok=$false
+  if($sameLength -and $rr.Count -eq 1){
+   $actualValue=if($call.width -eq 4){[BitConverter]::ToUInt32($actual,$call.offset)}else{[BitConverter]::ToUInt16($actual,$call.offset)}
+   $targets=@($nativeSymbolLookup.Values|Where-Object {$_.name -eq $call.name})
+   if($targets.Count -eq 1){
+    $rs=$nativeSymbolLookup[$rr[0].symbol_table.ToString()+':'+$rr[0].symbol_index.ToString()]
+    $targetOk=if($call.defined){$targets[0].index -ne 0 -and $rs.index -eq $targets[0].index -and $rs.value -eq $targets[0].value}else{$targets[0].index -eq 0 -and $rs.index -eq 0 -and $rs.name -eq $call.name}
+    $ok=$rr[0].type -eq $relocType -and $rr[0].addend -eq 0 -and $targetOk -and ($actualValue-band$mask) -eq ($sourceValue-band$mask)
+   }
+   if($call.width -eq 4){
+    [BitConverter]::GetBytes([uint32]($actualValue-band$mask)).CopyTo($actual,$call.offset);[BitConverter]::GetBytes([uint32]($sourceValue-band$mask)).CopyTo($original,$call.offset)
+   }else{
+    [BitConverter]::GetBytes([uint16]($actualValue-band$mask)).CopyTo($actual,$call.offset);[BitConverter]::GetBytes([uint16]($sourceValue-band$mask)).CopyTo($original,$call.offset)
+   }
+  }
+  if(-not$ok){$match=$false}
+  $jumpChecks+=@([pscustomobject]@{offset=$call.offset;original_target=$call.target;symbol=$call.name;bytes=$call.width;relocation_type=$relocType;verified=$ok})
+ }
+ foreach($pair in $expected.pairs){
+  $hi=[BitConverter]::ToUInt32($original,$pair.offset);$lo=[BitConverter]::ToUInt32($original,$pair.lo_offset)
+  if(($hi-band127) -ne 0x17 -or (($hi-shr7)-band31) -ne (($lo-shr15)-band31)){throw 'Original AUIPC/base register oracle mismatch'}
+  $upper=[long]($hi-band4294963200);if($upper-ge2147483648){$upper-=4294967296}
+  if($pair.lo_type -eq 25){
+   if(($lo-band127) -ne 0x23){throw 'Original low must be S form'}
+   $lower=(($lo-shr25)-band127)*32+(($lo-shr7)-band31);$loMask=0x01fff07f
+  }else{
+   if(($lo-band127) -notin @(0x03,0x13)){throw 'Original low must be load/addi I form'}
+   $lower=($lo-shr20)-band4095;$loMask=0xfffff
+  }
+  if($lower-band2048){$lower-=4096}
+  $address=($expected.start+$pair.offset+$upper+$lower)-band4294967295
+  if($address -ne $pair.original_target){throw 'Original PC-relative address oracle mismatch'}
+  $hiRel=@($nativeRelocationRecords|Where-Object {$_.target_section -eq $symbol.index -and $_.offset -eq $symbol.value+$pair.offset})
+  $loRel=@($nativeRelocationRecords|Where-Object {$_.target_section -eq $symbol.index -and $_.offset -eq $symbol.value+$pair.lo_offset})
+  $ok=$false
+  if($sameLength -and $hiRel.Count -eq 1 -and $loRel.Count -eq 1){
+   $ah=[BitConverter]::ToUInt32($actual,$pair.offset);$al=[BitConverter]::ToUInt32($actual,$pair.lo_offset)
+   $anchor=$nativeSymbolLookup[$loRel[0].symbol_table.ToString()+':'+$loRel[0].symbol_index.ToString()]
+   $hs=$nativeSymbolLookup[$hiRel[0].symbol_table.ToString()+':'+$hiRel[0].symbol_index.ToString()]
+   if($pair.defined){
+    $dest=@($nativeSymbolLookup.Values|Where-Object {$_.name -eq $pair.symbol})
+    $hiOk=$dest.Count -eq 1 -and $dest[0].index -ne 0 -and $hs.index -eq $dest[0].index -and $hs.value+$hiRel[0].addend -eq $dest[0].value+$pair.addend
+   }else{$hiOk=-not $hiRel[0].defined -and $hiRel[0].symbol -eq $pair.symbol -and $hiRel[0].addend -eq $pair.addend}
+   $ok=$hiRel[0].type -eq 23 -and $hiOk -and $loRel[0].type -eq $pair.lo_type -and $loRel[0].addend -eq 0 -and $anchor.index -eq $symbol.index -and $anchor.value -eq $symbol.value+$pair.offset -and ($ah-band0xfff) -eq ($hi-band0xfff) -and ($al-band$loMask) -eq ($lo-band$loMask)
+   [BitConverter]::GetBytes([uint32]($ah-band0xfff)).CopyTo($actual,$pair.offset);[BitConverter]::GetBytes([uint32]($hi-band0xfff)).CopyTo($original,$pair.offset)
+   [BitConverter]::GetBytes([uint32]($al-band$loMask)).CopyTo($actual,$pair.lo_offset);[BitConverter]::GetBytes([uint32]($lo-band$loMask)).CopyTo($original,$pair.lo_offset)
+  }
+  if(-not$ok){$match=$false}
+  $pairChecks+=@([pscustomobject]@{hi_offset=$pair.offset;lo_offset=$pair.lo_offset;original_target=$pair.original_target;symbol=$pair.symbol;addend=$pair.addend;hi_type=23;lo_type=$pair.lo_type;anchor_verified=$ok})
+ }
+ $actualHash=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($actual)).ToLowerInvariant()
+ $originalHash=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($original)).ToLowerInvariant()
+ $bodyRelocs=@($nativeRelocationRecords|Where-Object {$_.target_section -eq $symbol.index -and $_.offset -ge $symbol.value -and $_.offset -lt $symbol.value+$symbol.size}).Count
+ $match=$match -and $actualHash -eq $originalHash -and $bodyRelocs -eq @($expected.calls).Count+2*@($expected.pairs).Count
+ if(-not$match){$sgpioAllPassed=$false}
+ $sgpioBodies+=@([pscustomobject]@{name=$expected.name;original_va=$expected.start;expected_bytes=$expected.bytes;actual_bytes=$symbol.size;nonrelocated_bytes_identical=$match;original_normalized_sha256=$originalHash;compiled_normalized_sha256=$actualHash;symbolic_jumps=$jumpChecks;pc_relative_pairs=$pairChecks})
+}
+$nativePassed=$nativePassed -and $sgpioAllPassed
+
+$configSpecs=@(
+ @{name='tsl9_runtime_unported_9e2c';start=40492;bytes=58;calls=@(@{offset=8;width=2;target=40350;name='tsl9_config_read_9d9e';rd=1;defined=$true},@{offset=46;width=2;target=40310;name='tsl9_config_persist_9d76';rd=1;defined=$true},@{offset=48;width=4;target=37724;name='tsl9_runtime_unported_935c';rd=1;defined=$false});pairs=@()},
+ @{name='tsl9_runtime_unported_14a54';start=84564;bytes=62;calls=@();pairs=@(@{offset=10;lo_offset=14;original_target=536922000;symbol='__tsl9_config_records';addend=0;lo_type=24;defined=$false})},
+ @{name='tsl9_config_persist_9d76';start=40310;bytes=40;calls=@(@{offset=30;width=2;target=39788;name='tsl9_storage_page_9b6c';rd=1;defined=$true});pairs=@()},
+ @{name='tsl9_config_read_9d9e';start=40350;bytes=34;calls=@();pairs=@()},
+ @{name='tsl9_storage_page_9b6c';start=39788;bytes=64;calls=@(@{offset=20;width=4;target=101356;name='tsl9_storage_unlock_18bec';rd=1;defined=$true},@{offset=28;width=4;target=101348;name='tsl9_storage_status_18be4';rd=1;defined=$true},@{offset=34;width=4;target=101400;name='tsl9_storage_erase_18c18';rd=1;defined=$true},@{offset=42;width=4;target=101446;name='tsl9_storage_program_18c46';rd=1;defined=$true},@{offset=46;width=4;target=101386;name='tsl9_storage_lock_18c0a';rd=1;defined=$true});pairs=@()},
+ @{name='tsl9_storage_status_18be4';start=101348;bytes=8;calls=@();pairs=@()},
+ @{name='tsl9_storage_unlock_18bec';start=101356;bytes=30;calls=@();pairs=@()},
+ @{name='tsl9_storage_lock_18c0a';start=101386;bytes=14;calls=@();pairs=@()},
+ @{name='tsl9_storage_erase_18c18';start=101400;bytes=46;calls=@();pairs=@()},
+ @{name='tsl9_storage_program_18c46';start=101446;bytes=100;calls=@();pairs=@()}
+)
+$configBodies=@();$configAllPassed=$true
+foreach($expected in $configSpecs){
+ $symbols=@($nativeSymbolLookup.Values|Where-Object {$_.name -eq $expected.name})
+ if($symbols.Count -ne 1){throw 'Missing unique peripheral function'}
+ $symbol=$symbols[0];$section=$nativeSections[$symbol.index]
+ if($symbol.type -ne 2 -or ($section.flags-band7) -ne 6 -or $symbol.value+$symbol.size -gt $section.size){throw 'Invalid peripheral function range'}
+ $actual=[byte[]]::new($symbol.size);[Array]::Copy($nativeBytes,$section.offset+$symbol.value,$actual,0,$symbol.size)
+ $original=[byte[]]::new($expected.bytes);[Array]::Copy($irqBytes,$expected.start-0x8000,$original,0,$expected.bytes)
+ $sameLength=$actual.Length -eq $original.Length;$match=$sameLength;$jumpChecks=@();$pairChecks=@()
+ foreach($call in $expected.calls){
+  $sourceValue=if($call.width -eq 4){[BitConverter]::ToUInt32($original,$call.offset)}else{[BitConverter]::ToUInt16($original,$call.offset)}
+  if($call.width -eq 4){
+   if(($sourceValue-band0xfff) -ne (0x6f+128*$call.rd)){throw 'Original JAL rd oracle mismatch'}
+   $imm=(($sourceValue-shr31)-band1)*0x100000+(($sourceValue-shr21)-band0x3ff)*2+(($sourceValue-shr20)-band1)*0x800+(($sourceValue-shr12)-band255)*0x1000
+   if($imm-band0x100000){$imm-=0x200000};$mask=0xfff;$relocType=17
+  }else{
+   $compressedOpcode=if($call.rd -eq 0){0xa001}else{0x2001}
+   if(($sourceValue-band0xe003) -ne $compressedOpcode){throw 'Original RV32 C.J/C.JAL rd oracle mismatch'}
+   $imm=(($sourceValue-shr12)-band1)*2048+(($sourceValue-shr11)-band1)*16+(($sourceValue-shr9)-band3)*256+(($sourceValue-shr8)-band1)*1024+(($sourceValue-shr7)-band1)*64+(($sourceValue-shr6)-band1)*128+(($sourceValue-shr3)-band7)*2+(($sourceValue-shr2)-band1)*32
+   if($imm-band2048){$imm-=4096};$mask=0xe003;$relocType=45
+  }
+  if($expected.start+$call.offset+$imm -ne $call.target){throw 'Original direct call oracle mismatch'}
+  $rr=@($nativeRelocationRecords|Where-Object {$_.target_section -eq $symbol.index -and $_.offset -eq $symbol.value+$call.offset})
+  $ok=$false
+  if($sameLength -and $rr.Count -eq 1){
+   $actualValue=if($call.width -eq 4){[BitConverter]::ToUInt32($actual,$call.offset)}else{[BitConverter]::ToUInt16($actual,$call.offset)}
+   $targets=@($nativeSymbolLookup.Values|Where-Object {$_.name -eq $call.name})
+   if($targets.Count -eq 1){
+    $rs=$nativeSymbolLookup[$rr[0].symbol_table.ToString()+':'+$rr[0].symbol_index.ToString()]
+    $targetOk=if($call.defined){$targets[0].index -ne 0 -and $rs.index -eq $targets[0].index -and $rs.value -eq $targets[0].value}else{$targets[0].index -eq 0 -and $rs.index -eq 0 -and $rs.name -eq $call.name}
+    $ok=$rr[0].type -eq $relocType -and $rr[0].addend -eq 0 -and $targetOk -and ($actualValue-band$mask) -eq ($sourceValue-band$mask)
+   }
+   if($call.width -eq 4){
+    [BitConverter]::GetBytes([uint32]($actualValue-band$mask)).CopyTo($actual,$call.offset);[BitConverter]::GetBytes([uint32]($sourceValue-band$mask)).CopyTo($original,$call.offset)
+   }else{
+    [BitConverter]::GetBytes([uint16]($actualValue-band$mask)).CopyTo($actual,$call.offset);[BitConverter]::GetBytes([uint16]($sourceValue-band$mask)).CopyTo($original,$call.offset)
+   }
+  }
+  if(-not$ok){$match=$false}
+  $jumpChecks+=@([pscustomobject]@{offset=$call.offset;original_target=$call.target;symbol=$call.name;bytes=$call.width;relocation_type=$relocType;verified=$ok})
+ }
+ foreach($pair in $expected.pairs){
+  $hi=[BitConverter]::ToUInt32($original,$pair.offset);$lo=[BitConverter]::ToUInt32($original,$pair.lo_offset)
+  if(($hi-band127) -ne 0x17 -or (($hi-shr7)-band31) -ne (($lo-shr15)-band31)){throw 'Original AUIPC/base register oracle mismatch'}
+  $upper=[long]($hi-band4294963200);if($upper-ge2147483648){$upper-=4294967296}
+  if($pair.lo_type -eq 25){
+   if(($lo-band127) -ne 0x23){throw 'Original low must be S form'}
+   $lower=(($lo-shr25)-band127)*32+(($lo-shr7)-band31);$loMask=0x01fff07f
+  }else{
+   if(($lo-band127) -notin @(0x03,0x13)){throw 'Original low must be load/addi I form'}
+   $lower=($lo-shr20)-band4095;$loMask=0xfffff
+  }
+  if($lower-band2048){$lower-=4096}
+  $address=($expected.start+$pair.offset+$upper+$lower)-band4294967295
+  if($address -ne $pair.original_target){throw 'Original PC-relative address oracle mismatch'}
+  $hiRel=@($nativeRelocationRecords|Where-Object {$_.target_section -eq $symbol.index -and $_.offset -eq $symbol.value+$pair.offset})
+  $loRel=@($nativeRelocationRecords|Where-Object {$_.target_section -eq $symbol.index -and $_.offset -eq $symbol.value+$pair.lo_offset})
+  $ok=$false
+  if($sameLength -and $hiRel.Count -eq 1 -and $loRel.Count -eq 1){
+   $ah=[BitConverter]::ToUInt32($actual,$pair.offset);$al=[BitConverter]::ToUInt32($actual,$pair.lo_offset)
+   $anchor=$nativeSymbolLookup[$loRel[0].symbol_table.ToString()+':'+$loRel[0].symbol_index.ToString()]
+   $hs=$nativeSymbolLookup[$hiRel[0].symbol_table.ToString()+':'+$hiRel[0].symbol_index.ToString()]
+   if($pair.defined){
+    $dest=@($nativeSymbolLookup.Values|Where-Object {$_.name -eq $pair.symbol})
+    $hiOk=$dest.Count -eq 1 -and $dest[0].index -ne 0 -and $hs.index -eq $dest[0].index -and $hs.value+$hiRel[0].addend -eq $dest[0].value+$pair.addend
+   }else{$hiOk=-not $hiRel[0].defined -and $hiRel[0].symbol -eq $pair.symbol -and $hiRel[0].addend -eq $pair.addend}
+   $ok=$hiRel[0].type -eq 23 -and $hiOk -and $loRel[0].type -eq $pair.lo_type -and $loRel[0].addend -eq 0 -and $anchor.index -eq $symbol.index -and $anchor.value -eq $symbol.value+$pair.offset -and ($ah-band0xfff) -eq ($hi-band0xfff) -and ($al-band$loMask) -eq ($lo-band$loMask)
+   [BitConverter]::GetBytes([uint32]($ah-band0xfff)).CopyTo($actual,$pair.offset);[BitConverter]::GetBytes([uint32]($hi-band0xfff)).CopyTo($original,$pair.offset)
+   [BitConverter]::GetBytes([uint32]($al-band$loMask)).CopyTo($actual,$pair.lo_offset);[BitConverter]::GetBytes([uint32]($lo-band$loMask)).CopyTo($original,$pair.lo_offset)
+  }
+  if(-not$ok){$match=$false}
+  $pairChecks+=@([pscustomobject]@{hi_offset=$pair.offset;lo_offset=$pair.lo_offset;original_target=$pair.original_target;symbol=$pair.symbol;addend=$pair.addend;hi_type=23;lo_type=$pair.lo_type;anchor_verified=$ok})
+ }
+ $actualHash=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($actual)).ToLowerInvariant()
+ $originalHash=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($original)).ToLowerInvariant()
+ $bodyRelocs=@($nativeRelocationRecords|Where-Object {$_.target_section -eq $symbol.index -and $_.offset -ge $symbol.value -and $_.offset -lt $symbol.value+$symbol.size}).Count
+ $match=$match -and $actualHash -eq $originalHash -and $bodyRelocs -eq @($expected.calls).Count+2*@($expected.pairs).Count
+ if(-not$match){$configAllPassed=$false}
+ $configBodies+=@([pscustomobject]@{name=$expected.name;original_va=$expected.start;expected_bytes=$expected.bytes;actual_bytes=$symbol.size;nonrelocated_bytes_identical=$match;original_normalized_sha256=$originalHash;compiled_normalized_sha256=$actualHash;symbolic_jumps=$jumpChecks;pc_relative_pairs=$pairChecks})
+}
+$nativePassed=$nativePassed -and $configAllPassed
+
+$bleSpecs=@(
+ @{name='tsl9_runtime_unported_8e82';start=36482;bytes=356;calls=@(@{offset=36;width=4;target=104246;name='tsl9_runtime_unported_19736';rd=1;defined=$false},@{offset=40;width=4;target=104554;name='tsl9_runtime_unported_1986a';rd=1;defined=$true},@{offset=44;width=2;target=36952;name='tsl9_ble_scheduler_init_9058';rd=1;defined=$true},@{offset=108;width=4;target=34240;name='tsl9_ble_param_85c0';rd=1;defined=$true},@{offset=306;width=4;target=74632;name='tsl9_runtime_unported_12388';rd=1;defined=$true},@{offset=310;width=4;target=95164;name='tsl9_runtime_unported_173bc';rd=1;defined=$true});pairs=@(@{offset=26;lo_offset=30;original_target=536916364;symbol='__tsl9_ble_state';addend=0;lo_type=24;defined=$false;role='data'},@{offset=78;lo_offset=82;original_target=34756;symbol='tsl9_runtime_unported_87c4';addend=0;lo_type=24;defined=$false;role='function'},@{offset=116;lo_offset=120;original_target=105092;symbol='tsl9_ble_advertising_19a84';addend=0;lo_type=24;defined=$true;role='data'},@{offset=216;lo_offset=220;original_target=34756;symbol='tsl9_runtime_unported_87c4';addend=0;lo_type=24;defined=$false;role='function'},@{offset=234;lo_offset=238;original_target=34756;symbol='tsl9_runtime_unported_87c4';addend=0;lo_type=24;defined=$false;role='function'},@{offset=274;lo_offset=278;original_target=105108;symbol='__tsl9_ble_service_callbacks';addend=0;lo_type=24;defined=$false;role='data'},@{offset=328;lo_offset=332;original_target=34274;symbol='tsl9_runtime_unported_85e2';addend=0;lo_type=24;defined=$false;role='function'})},
+ @{name='tsl9_ble_scheduler_init_9058';start=36952;bytes=54;calls=@();pairs=@(@{offset=18;lo_offset=22;original_target=536919560;symbol='__tsl9_scheduler_slots';addend=0;lo_type=24;defined=$false;role='data'},@{offset=32;lo_offset=36;original_target=36856;symbol='tsl9_ble_scheduler_event_8ff8';addend=0;lo_type=24;defined=$true;role='function'})},
+ @{name='tsl9_ble_scheduler_event_8ff8';start=36856;bytes=96;calls=@();pairs=@(@{offset=26;lo_offset=30;original_target=536919560;symbol='__tsl9_scheduler_slots';addend=0;lo_type=24;defined=$false;role='data'})},
+ @{name='tsl9_ble_param_85c0';start=34240;bytes=34;calls=@();pairs=@()}
+)
+$bleBodies=@();$bleAllPassed=$true
+foreach($expected in $bleSpecs){
+ $symbols=@($nativeSymbolLookup.Values|Where-Object {$_.name -eq $expected.name})
+ if($symbols.Count -ne 1){throw 'Missing unique peripheral function'}
+ $symbol=$symbols[0];$section=$nativeSections[$symbol.index]
+ if($symbol.type -ne 2 -or ($section.flags-band7) -ne 6 -or $symbol.value+$symbol.size -gt $section.size){throw 'Invalid peripheral function range'}
+ $actual=[byte[]]::new($symbol.size);[Array]::Copy($nativeBytes,$section.offset+$symbol.value,$actual,0,$symbol.size)
+ $original=[byte[]]::new($expected.bytes);[Array]::Copy($irqBytes,$expected.start-0x8000,$original,0,$expected.bytes)
+ $sameLength=$actual.Length -eq $original.Length;$match=$sameLength;$jumpChecks=@();$pairChecks=@()
+ foreach($call in $expected.calls){
+  $sourceValue=if($call.width -eq 4){[BitConverter]::ToUInt32($original,$call.offset)}else{[BitConverter]::ToUInt16($original,$call.offset)}
+  if($call.width -eq 4){
+   if(($sourceValue-band0xfff) -ne (0x6f+128*$call.rd)){throw 'Original JAL rd oracle mismatch'}
+   $imm=(($sourceValue-shr31)-band1)*0x100000+(($sourceValue-shr21)-band0x3ff)*2+(($sourceValue-shr20)-band1)*0x800+(($sourceValue-shr12)-band255)*0x1000
+   if($imm-band0x100000){$imm-=0x200000};$mask=0xfff;$relocType=17
+  }else{
+   $compressedOpcode=if($call.rd -eq 0){0xa001}else{0x2001}
+   if(($sourceValue-band0xe003) -ne $compressedOpcode){throw 'Original RV32 C.J/C.JAL rd oracle mismatch'}
+   $imm=(($sourceValue-shr12)-band1)*2048+(($sourceValue-shr11)-band1)*16+(($sourceValue-shr9)-band3)*256+(($sourceValue-shr8)-band1)*1024+(($sourceValue-shr7)-band1)*64+(($sourceValue-shr6)-band1)*128+(($sourceValue-shr3)-band7)*2+(($sourceValue-shr2)-band1)*32
+   if($imm-band2048){$imm-=4096};$mask=0xe003;$relocType=45
+  }
+  if($expected.start+$call.offset+$imm -ne $call.target){throw 'Original direct call oracle mismatch'}
+  $rr=@($nativeRelocationRecords|Where-Object {$_.target_section -eq $symbol.index -and $_.offset -eq $symbol.value+$call.offset})
+  $ok=$false
+  if($sameLength -and $rr.Count -eq 1){
+   $actualValue=if($call.width -eq 4){[BitConverter]::ToUInt32($actual,$call.offset)}else{[BitConverter]::ToUInt16($actual,$call.offset)}
+   $targets=@($nativeSymbolLookup.Values|Where-Object {$_.name -eq $call.name})
+   if($targets.Count -eq 1){
+    $rs=$nativeSymbolLookup[$rr[0].symbol_table.ToString()+':'+$rr[0].symbol_index.ToString()]
+    $targetOk=if($call.defined){$targets[0].index -ne 0 -and $rs.index -eq $targets[0].index -and $rs.value -eq $targets[0].value}else{$targets[0].index -eq 0 -and $rs.index -eq 0 -and $rs.name -eq $call.name}
+    $ok=$rr[0].type -eq $relocType -and $rr[0].addend -eq 0 -and $targetOk -and ($actualValue-band$mask) -eq ($sourceValue-band$mask)
+   }
+   if($call.width -eq 4){
+    [BitConverter]::GetBytes([uint32]($actualValue-band$mask)).CopyTo($actual,$call.offset);[BitConverter]::GetBytes([uint32]($sourceValue-band$mask)).CopyTo($original,$call.offset)
+   }else{
+    [BitConverter]::GetBytes([uint16]($actualValue-band$mask)).CopyTo($actual,$call.offset);[BitConverter]::GetBytes([uint16]($sourceValue-band$mask)).CopyTo($original,$call.offset)
+   }
+  }
+  if(-not$ok){$match=$false}
+  $jumpChecks+=@([pscustomobject]@{offset=$call.offset;original_target=$call.target;symbol=$call.name;bytes=$call.width;relocation_type=$relocType;verified=$ok})
+ }
+ foreach($pair in $expected.pairs){
+  $hi=[BitConverter]::ToUInt32($original,$pair.offset);$lo=[BitConverter]::ToUInt32($original,$pair.lo_offset)
+  if(($hi-band127) -ne 0x17 -or (($hi-shr7)-band31) -ne (($lo-shr15)-band31)){throw 'Original AUIPC/base register oracle mismatch'}
+  $upper=[long]($hi-band4294963200);if($upper-ge2147483648){$upper-=4294967296}
+  if($pair.lo_type -eq 25){
+   if(($lo-band127) -ne 0x23){throw 'Original low must be S form'}
+   $lower=(($lo-shr25)-band127)*32+(($lo-shr7)-band31);$loMask=0x01fff07f
+  }else{
+   if(($lo-band127) -notin @(0x03,0x13)){throw 'Original low must be load/addi I form'}
+   $lower=($lo-shr20)-band4095;$loMask=0xfffff
+  }
+  if($lower-band2048){$lower-=4096}
+  $address=($expected.start+$pair.offset+$upper+$lower)-band4294967295
+  if($address -ne $pair.original_target){throw 'Original PC-relative address oracle mismatch'}
+  $hiRel=@($nativeRelocationRecords|Where-Object {$_.target_section -eq $symbol.index -and $_.offset -eq $symbol.value+$pair.offset})
+  $loRel=@($nativeRelocationRecords|Where-Object {$_.target_section -eq $symbol.index -and $_.offset -eq $symbol.value+$pair.lo_offset})
+  $ok=$false
+  if($sameLength -and $hiRel.Count -eq 1 -and $loRel.Count -eq 1){
+   $ah=[BitConverter]::ToUInt32($actual,$pair.offset);$al=[BitConverter]::ToUInt32($actual,$pair.lo_offset)
+   $anchor=$nativeSymbolLookup[$loRel[0].symbol_table.ToString()+':'+$loRel[0].symbol_index.ToString()]
+   $hs=$nativeSymbolLookup[$hiRel[0].symbol_table.ToString()+':'+$hiRel[0].symbol_index.ToString()]
+   if($pair.defined){
+    $dest=@($nativeSymbolLookup.Values|Where-Object {$_.name -eq $pair.symbol})
+    $hiOk=$dest.Count -eq 1 -and $dest[0].index -ne 0 -and $hs.index -eq $dest[0].index -and $hs.value+$hiRel[0].addend -eq $dest[0].value+$pair.addend
+   }else{$hiOk=-not $hiRel[0].defined -and $hiRel[0].symbol -eq $pair.symbol -and $hiRel[0].addend -eq $pair.addend}
+   $ok=$hiRel[0].type -eq 23 -and $hiOk -and $loRel[0].type -eq $pair.lo_type -and $loRel[0].addend -eq 0 -and $anchor.index -eq $symbol.index -and $anchor.value -eq $symbol.value+$pair.offset -and ($ah-band0xfff) -eq ($hi-band0xfff) -and ($al-band$loMask) -eq ($lo-band$loMask)
+   [BitConverter]::GetBytes([uint32]($ah-band0xfff)).CopyTo($actual,$pair.offset);[BitConverter]::GetBytes([uint32]($hi-band0xfff)).CopyTo($original,$pair.offset)
+   [BitConverter]::GetBytes([uint32]($al-band$loMask)).CopyTo($actual,$pair.lo_offset);[BitConverter]::GetBytes([uint32]($lo-band$loMask)).CopyTo($original,$pair.lo_offset)
+  }
+  if(-not$ok){$match=$false}
+  $pairChecks+=@([pscustomobject]@{hi_offset=$pair.offset;lo_offset=$pair.lo_offset;original_target=$pair.original_target;symbol=$pair.symbol;addend=$pair.addend;hi_type=23;lo_type=$pair.lo_type;anchor_verified=$ok})
+ }
+ $actualHash=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($actual)).ToLowerInvariant()
+ $originalHash=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($original)).ToLowerInvariant()
+ $bodyRelocs=@($nativeRelocationRecords|Where-Object {$_.target_section -eq $symbol.index -and $_.offset -ge $symbol.value -and $_.offset -lt $symbol.value+$symbol.size}).Count
+ $match=$match -and $actualHash -eq $originalHash -and $bodyRelocs -eq @($expected.calls).Count+2*@($expected.pairs).Count
+ if(-not$match){$bleAllPassed=$false}
+ $bleBodies+=@([pscustomobject]@{name=$expected.name;original_va=$expected.start;expected_bytes=$expected.bytes;actual_bytes=$symbol.size;nonrelocated_bytes_identical=$match;original_normalized_sha256=$originalHash;compiled_normalized_sha256=$actualHash;symbolic_jumps=$jumpChecks;pc_relative_pairs=$pairChecks})
+}
+$nativePassed=$nativePassed -and $bleAllPassed
+$bleReadOnly=@($nativeSymbolLookup.Values|Where-Object {$_.name -eq 'tsl9_ble_advertising_19a84'})
+if($bleReadOnly.Count -ne 1 -or $bleReadOnly[0].type -ne 1 -or $bleReadOnly[0].index -eq 0 -or $bleReadOnly[0].size -ne 13){throw 'Missing exact readonly AD symbol'}
+$bleRo=$bleReadOnly[0];$bleRoSection=$nativeSections[$bleRo.index]
+if(($bleRoSection.flags -band 7) -ne 2 -or $bleRo.value+$bleRo.size -gt $bleRoSection.size){throw 'AD section must be allocated readonly data'}
+$bleRoBytes=[byte[]]::new(13);[Array]::Copy($nativeBytes,$bleRoSection.offset+$bleRo.value,$bleRoBytes,0,13)
+$bleRoOriginal=[byte[]]::new(13);[Array]::Copy($irqBytes,0x19a84-0x8000,$bleRoOriginal,0,13)
+$bleRoRelocs=@($nativeRelocationRecords|Where-Object {$_.target_section -eq $bleRo.index -and $_.offset -ge $bleRo.value -and $_.offset -lt $bleRo.value+13})
+$bleRoExact=[Convert]::ToHexString($bleRoBytes) -eq [Convert]::ToHexString($bleRoOriginal) -and $bleRoRelocs.Count -eq 0
+$bleRoProof=[pscustomobject]@{name='tsl9_ble_advertising_19a84';original_va=0x19a84;bytes=13;readonly=$true;relocations=$bleRoRelocs.Count;exact_original_bytes=$bleRoExact;sha256=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bleRoBytes)).ToLowerInvariant()}
+$nativePassed=$nativePassed -and $bleRoExact
+
+foreach($nativePath in $nativeBefore.Keys){if((Get-FileHash -LiteralPath $nativePath -Algorithm SHA256).Hash.ToLowerInvariant() -ne $nativeBefore[$nativePath]){throw 'Native module input changed'}}
+$servicesSpecs=@(@{name='tsl9_runtime_unported_12388';start=74632;bytes=328;calls=@();pairs=@(@{offset=12;lo_offset=16;original_target=536920016;symbol='__tsl9_ble_service_state_24';addend=0;lo_type=24;defined=$false;role='data'},@{offset=36;lo_offset=40;original_target=536920040;symbol='__tsl9_ble_connections_36';addend=0;lo_type=24;defined=$false;role='data'},@{offset=64;lo_offset=68;original_target=71748;symbol='tsl9_runtime_unported_11844';addend=0;lo_type=24;defined=$false;role='function'},@{offset=266;lo_offset=270;original_target=536920004;symbol='__tsl9_ble_service_state_12';addend=0;lo_type=24;defined=$false;role='data'},@{offset=300;lo_offset=304;original_target=70334;symbol='tsl9_runtime_unported_112be';addend=0;lo_type=24;defined=$false;role='function'})},@{name='tsl9_runtime_unported_1986a';start=104554;bytes=64;calls=@(@{offset=34;width=2;target=104618;name='tsl9_rtc_startup_198aa';rd=1;defined=$true});pairs=@(@{offset=16;lo_offset=20;original_target=104112;symbol='tsl9_runtime_unported_196b0';addend=0;lo_type=24;defined=$false;role='function'})},@{name='tsl9_rtc_startup_198aa';start=104618;bytes=126;calls=@(@{offset=18;width=4;target=102038;name='tsl9_internal_rcc_apb1_18e96';rd=1;defined=$true},@{offset=24;width=4;target=101834;name='tsl9_rtc_startup_18dca';rd=1;defined=$true},@{offset=30;width=4;target=101914;name='tsl9_rtc_startup_18e1a';rd=1;defined=$true},@{offset=36;width=4;target=101874;name='tsl9_rtc_startup_18df2';rd=1;defined=$true},@{offset=44;width=4;target=101934;name='tsl9_rtc_startup_18e2e';rd=1;defined=$true},@{offset=50;width=4;target=101946;name='tsl9_rtc_startup_18e3a';rd=1;defined=$true},@{offset=54;width=4;target=102342;name='tsl9_internal_rtc_wait_18fc6';rd=1;defined=$true},@{offset=58;width=4;target=102342;name='tsl9_internal_rtc_wait_18fc6';rd=1;defined=$true},@{offset=64;width=4;target=102300;name='tsl9_rtc_startup_18f9c';rd=1;defined=$true},@{offset=68;width=4;target=102342;name='tsl9_internal_rtc_wait_18fc6';rd=1;defined=$true},@{offset=74;width=4;target=102260;name='tsl9_rtc_startup_18f74';rd=1;defined=$true},@{offset=78;width=4;target=102342;name='tsl9_internal_rtc_wait_18fc6';rd=1;defined=$true},@{offset=82;width=4;target=103692;name='tsl9_rtc_startup_1950c';rd=1;defined=$true});pairs=@(@{offset=100;lo_offset=104;original_target=102170;symbol='tsl9_rtc_startup_18f1a';addend=0;lo_type=24;defined=$true;role='function'})},@{name='tsl9_rtc_startup_18dca';start=101834;bytes=22;calls=@();pairs=@()},@{name='tsl9_rtc_startup_18df2';start=101874;bytes=40;calls=@();pairs=@()},@{name='tsl9_rtc_startup_18e1a';start=101914;bytes=20;calls=@();pairs=@()},@{name='tsl9_rtc_startup_18e2e';start=101934;bytes=12;calls=@();pairs=@()},@{name='tsl9_rtc_startup_18e3a';start=101946;bytes=32;calls=@();pairs=@()},@{name='tsl9_rtc_startup_18f74';start=102260;bytes=40;calls=@(@{offset=6;width=4;target=102128;name='tsl9_rtc_startup_18ef0';rd=1;defined=$true},@{offset=36;width=4;target=102146;name='tsl9_rtc_startup_18f02';rd=0;defined=$true});pairs=@()},@{name='tsl9_rtc_startup_18f9c';start=102300;bytes=42;calls=@(@{offset=6;width=4;target=102128;name='tsl9_rtc_startup_18ef0';rd=1;defined=$true},@{offset=38;width=4;target=102146;name='tsl9_rtc_startup_18f02';rd=0;defined=$true});pairs=@()},@{name='tsl9_rtc_startup_1950c';start=103692;bytes=6;calls=@(@{offset=2;width=4;target=102382;name='tsl9_rtc_startup_18fee';rd=0;defined=$true});pairs=@()},@{name='tsl9_rtc_startup_18f1a';start=102170;bytes=90;calls=@();pairs=@()},@{name='tsl9_rtc_startup_18ef0';start=102128;bytes=18;calls=@();pairs=@()},@{name='tsl9_rtc_startup_18f02';start=102146;bytes=24;calls=@();pairs=@()},@{name='tsl9_rtc_startup_18fee';start=102382;bytes=1066;calls=@(@{offset=232;width=4;target=102170;name='tsl9_rtc_startup_18f1a';rd=1;defined=$true},@{offset=240;width=4;target=102170;name='tsl9_rtc_startup_18f1a';rd=1;defined=$true},@{offset=512;width=4;target=102170;name='tsl9_rtc_startup_18f1a';rd=1;defined=$true},@{offset=518;width=4;target=102170;name='tsl9_rtc_startup_18f1a';rd=1;defined=$true},@{offset=828;width=4;target=102170;name='tsl9_rtc_startup_18f1a';rd=1;defined=$true},@{offset=834;width=4;target=102170;name='tsl9_rtc_startup_18f1a';rd=1;defined=$true});pairs=@()})
+$servicesBodies=@();$servicesAllPassed=$true
+foreach($expected in $servicesSpecs){
+ $symbols=@($nativeSymbolLookup.Values|Where-Object {$_.name -eq $expected.name})
+ if($symbols.Count -ne 1){throw 'Missing unique peripheral function'}
+ $symbol=$symbols[0];$section=$nativeSections[$symbol.index]
+ if($symbol.type -ne 2 -or ($section.flags-band7) -ne 6 -or $symbol.value+$symbol.size -gt $section.size){throw 'Invalid peripheral function range'}
+ $actual=[byte[]]::new($symbol.size);[Array]::Copy($nativeBytes,$section.offset+$symbol.value,$actual,0,$symbol.size)
+ $original=[byte[]]::new($expected.bytes);[Array]::Copy($irqBytes,$expected.start-0x8000,$original,0,$expected.bytes)
+ $sameLength=$actual.Length -eq $original.Length;$match=$sameLength;$jumpChecks=@();$pairChecks=@()
+ foreach($call in $expected.calls){
+  $sourceValue=if($call.width -eq 4){[BitConverter]::ToUInt32($original,$call.offset)}else{[BitConverter]::ToUInt16($original,$call.offset)}
+  if($call.width -eq 4){
+   if(($sourceValue-band0xfff) -ne (0x6f+128*$call.rd)){throw 'Original JAL rd oracle mismatch'}
+   $imm=(($sourceValue-shr31)-band1)*0x100000+(($sourceValue-shr21)-band0x3ff)*2+(($sourceValue-shr20)-band1)*0x800+(($sourceValue-shr12)-band255)*0x1000
+   if($imm-band0x100000){$imm-=0x200000};$mask=0xfff;$relocType=17
+  }else{
+   $compressedOpcode=if($call.rd -eq 0){0xa001}else{0x2001}
+   if(($sourceValue-band0xe003) -ne $compressedOpcode){throw 'Original RV32 C.J/C.JAL rd oracle mismatch'}
+   $imm=(($sourceValue-shr12)-band1)*2048+(($sourceValue-shr11)-band1)*16+(($sourceValue-shr9)-band3)*256+(($sourceValue-shr8)-band1)*1024+(($sourceValue-shr7)-band1)*64+(($sourceValue-shr6)-band1)*128+(($sourceValue-shr3)-band7)*2+(($sourceValue-shr2)-band1)*32
+   if($imm-band2048){$imm-=4096};$mask=0xe003;$relocType=45
+  }
+  if($expected.start+$call.offset+$imm -ne $call.target){throw 'Original direct call oracle mismatch'}
+  $rr=@($nativeRelocationRecords|Where-Object {$_.target_section -eq $symbol.index -and $_.offset -eq $symbol.value+$call.offset})
+  $ok=$false
+  if($sameLength -and $rr.Count -eq 1){
+   $actualValue=if($call.width -eq 4){[BitConverter]::ToUInt32($actual,$call.offset)}else{[BitConverter]::ToUInt16($actual,$call.offset)}
+   $targets=@($nativeSymbolLookup.Values|Where-Object {$_.name -eq $call.name})
+   if($targets.Count -eq 1){
+    $rs=$nativeSymbolLookup[$rr[0].symbol_table.ToString()+':'+$rr[0].symbol_index.ToString()]
+    $targetOk=if($call.defined){$targets[0].index -ne 0 -and $rs.index -eq $targets[0].index -and $rs.value -eq $targets[0].value}else{$targets[0].index -eq 0 -and $rs.index -eq 0 -and $rs.name -eq $call.name}
+    $ok=$rr[0].type -eq $relocType -and $rr[0].addend -eq 0 -and $targetOk -and ($actualValue-band$mask) -eq ($sourceValue-band$mask)
+   }
+   if($call.width -eq 4){
+    [BitConverter]::GetBytes([uint32]($actualValue-band$mask)).CopyTo($actual,$call.offset);[BitConverter]::GetBytes([uint32]($sourceValue-band$mask)).CopyTo($original,$call.offset)
+   }else{
+    [BitConverter]::GetBytes([uint16]($actualValue-band$mask)).CopyTo($actual,$call.offset);[BitConverter]::GetBytes([uint16]($sourceValue-band$mask)).CopyTo($original,$call.offset)
+   }
+  }
+  if(-not$ok){$match=$false}
+  $jumpChecks+=@([pscustomobject]@{offset=$call.offset;original_target=$call.target;symbol=$call.name;bytes=$call.width;relocation_type=$relocType;verified=$ok})
+ }
+ foreach($pair in $expected.pairs){
+  $hi=[BitConverter]::ToUInt32($original,$pair.offset);$lo=[BitConverter]::ToUInt32($original,$pair.lo_offset)
+  if(($hi-band127) -ne 0x17 -or (($hi-shr7)-band31) -ne (($lo-shr15)-band31)){throw 'Original AUIPC/base register oracle mismatch'}
+  $upper=[long]($hi-band4294963200);if($upper-ge2147483648){$upper-=4294967296}
+  if($pair.lo_type -eq 25){
+   if(($lo-band127) -ne 0x23){throw 'Original low must be S form'}
+   $lower=(($lo-shr25)-band127)*32+(($lo-shr7)-band31);$loMask=0x01fff07f
+  }else{
+   if(($lo-band127) -notin @(0x03,0x13)){throw 'Original low must be load/addi I form'}
+   $lower=($lo-shr20)-band4095;$loMask=0xfffff
+  }
+  if($lower-band2048){$lower-=4096}
+  $address=($expected.start+$pair.offset+$upper+$lower)-band4294967295
+  if($address -ne $pair.original_target){throw 'Original PC-relative address oracle mismatch'}
+  $hiRel=@($nativeRelocationRecords|Where-Object {$_.target_section -eq $symbol.index -and $_.offset -eq $symbol.value+$pair.offset})
+  $loRel=@($nativeRelocationRecords|Where-Object {$_.target_section -eq $symbol.index -and $_.offset -eq $symbol.value+$pair.lo_offset})
+  $ok=$false
+  if($sameLength -and $hiRel.Count -eq 1 -and $loRel.Count -eq 1){
+   $ah=[BitConverter]::ToUInt32($actual,$pair.offset);$al=[BitConverter]::ToUInt32($actual,$pair.lo_offset)
+   $anchor=$nativeSymbolLookup[$loRel[0].symbol_table.ToString()+':'+$loRel[0].symbol_index.ToString()]
+   $hs=$nativeSymbolLookup[$hiRel[0].symbol_table.ToString()+':'+$hiRel[0].symbol_index.ToString()]
+   if($pair.defined){
+    $dest=@($nativeSymbolLookup.Values|Where-Object {$_.name -eq $pair.symbol})
+    $hiOk=$dest.Count -eq 1 -and $dest[0].index -ne 0 -and $hs.index -eq $dest[0].index -and $hs.value+$hiRel[0].addend -eq $dest[0].value+$pair.addend
+   }else{$hiOk=-not $hiRel[0].defined -and $hiRel[0].symbol -eq $pair.symbol -and $hiRel[0].addend -eq $pair.addend}
+   $ok=$hiRel[0].type -eq 23 -and $hiOk -and $loRel[0].type -eq $pair.lo_type -and $loRel[0].addend -eq 0 -and $anchor.index -eq $symbol.index -and $anchor.value -eq $symbol.value+$pair.offset -and ($ah-band0xfff) -eq ($hi-band0xfff) -and ($al-band$loMask) -eq ($lo-band$loMask)
+   [BitConverter]::GetBytes([uint32]($ah-band0xfff)).CopyTo($actual,$pair.offset);[BitConverter]::GetBytes([uint32]($hi-band0xfff)).CopyTo($original,$pair.offset)
+   [BitConverter]::GetBytes([uint32]($al-band$loMask)).CopyTo($actual,$pair.lo_offset);[BitConverter]::GetBytes([uint32]($lo-band$loMask)).CopyTo($original,$pair.lo_offset)
+  }
+  if(-not$ok){$match=$false}
+  $pairChecks+=@([pscustomobject]@{hi_offset=$pair.offset;lo_offset=$pair.lo_offset;original_target=$pair.original_target;symbol=$pair.symbol;addend=$pair.addend;hi_type=23;lo_type=$pair.lo_type;anchor_verified=$ok})
+ }
+ $actualHash=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($actual)).ToLowerInvariant()
+ $originalHash=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($original)).ToLowerInvariant()
+ $bodyRelocs=@($nativeRelocationRecords|Where-Object {$_.target_section -eq $symbol.index -and $_.offset -ge $symbol.value -and $_.offset -lt $symbol.value+$symbol.size}).Count
+ $match=$match -and $actualHash -eq $originalHash -and $bodyRelocs -eq @($expected.calls).Count+2*@($expected.pairs).Count
+ if(-not$match){$servicesAllPassed=$false}
+ $servicesBodies+=@([pscustomobject]@{name=$expected.name;original_va=$expected.start;expected_bytes=$expected.bytes;actual_bytes=$symbol.size;nonrelocated_bytes_identical=$match;original_normalized_sha256=$originalHash;compiled_normalized_sha256=$actualHash;symbolic_jumps=$jumpChecks;pc_relative_pairs=$pairChecks})
+}
+$nativePassed=$nativePassed -and $servicesAllPassed
+
+
+$rfSpecs=@(@{name='tsl9_rf_complete_171c2';start=94658;bytes=84;calls=@();pairs=@(@{offset=16;lo_offset=20;original_target=536922012;symbol='__tsl9_rf_state';addend=0;lo_type=24;defined=$false;role='data';low_opcode='lbu'},@{offset=26;lo_offset=30;original_target=536922020;symbol='__tsl9_rf_state';addend=8;lo_type=25;defined=$false;role='data';low_opcode='sb'},@{offset=34;lo_offset=38;original_target=536922021;symbol='__tsl9_rf_state';addend=9;lo_type=25;defined=$false;role='data';low_opcode='sb'},@{offset=42;lo_offset=46;original_target=536922012;symbol='__tsl9_rf_state';addend=0;lo_type=24;defined=$false;role='data';low_opcode='addi'},@{offset=64;lo_offset=68;original_target=536922016;symbol='__tsl9_rf_state';addend=4;lo_type=25;defined=$false;role='data';low_opcode='sw'})},@{name='tsl9_rf_retry_17216';start=94742;bytes=52;calls=@(@{offset=26;width=4;target=94658;name='tsl9_rf_complete_171c2';rd=0;defined=$true});pairs=@(@{offset=0;lo_offset=4;original_target=536922020;symbol='__tsl9_rf_state';addend=8;lo_type=24;defined=$false;role='data';low_opcode='lbu'},@{offset=14;lo_offset=18;original_target=536922020;symbol='__tsl9_rf_state';addend=8;lo_type=25;defined=$false;role='data';low_opcode='sb'},@{offset=42;lo_offset=46;original_target=536922012;symbol='__tsl9_rf_state';addend=0;lo_type=24;defined=$false;role='data';low_opcode='lbu'})},@{name='tsl9_rf_task_1724a';start=94794;bytes=120;calls=@(@{offset=110;width=4;target=94658;name='tsl9_rf_complete_171c2';rd=1;defined=$true});pairs=@(@{offset=76;lo_offset=80;original_target=536922021;symbol='__tsl9_rf_state';addend=9;lo_type=24;defined=$false;role='data';low_opcode='lbu'},@{offset=84;lo_offset=88;original_target=536922022;symbol='__tsl9_rf_state';addend=10;lo_type=24;defined=$false;role='data';low_opcode='addi'})},@{name='tsl9_rf_status_172c2';start=94914;bytes=76;calls=@(@{offset=22;width=4;target=94742;name='tsl9_rf_retry_17216';rd=0;defined=$true},@{offset=70;width=4;target=94658;name='tsl9_rf_complete_171c2';rd=0;defined=$true});pairs=@(@{offset=40;lo_offset=44;original_target=536922022;symbol='__tsl9_rf_state';addend=10;lo_type=24;defined=$false;role='data';low_opcode='lbu'},@{offset=56;lo_offset=60;original_target=536922023;symbol='__tsl9_rf_state';addend=11;lo_type=24;defined=$false;role='data';low_opcode='lbu'})},@{name='tsl9_runtime_unported_1730e';start=94990;bytes=174;calls=@();pairs=@(@{offset=2;lo_offset=6;original_target=536922021;symbol='__tsl9_rf_state';addend=9;lo_type=24;defined=$false;role='data';low_opcode='lbu'},@{offset=42;lo_offset=46;original_target=536922022;symbol='__tsl9_rf_state';addend=10;lo_type=25;defined=$false;role='data';low_opcode='sh'},@{offset=50;lo_offset=54;original_target=536922024;symbol='__tsl9_rf_state';addend=12;lo_type=25;defined=$false;role='data';low_opcode='sb'},@{offset=70;lo_offset=74;original_target=536922020;symbol='__tsl9_rf_state';addend=8;lo_type=25;defined=$false;role='data';low_opcode='sb'},@{offset=84;lo_offset=88;original_target=536922021;symbol='__tsl9_rf_state';addend=9;lo_type=25;defined=$false;role='data';low_opcode='sb'},@{offset=96;lo_offset=100;original_target=536922016;symbol='__tsl9_rf_state';addend=4;lo_type=25;defined=$false;role='data';low_opcode='sw'},@{offset=108;lo_offset=112;original_target=536922025;symbol='__tsl9_rf_state';addend=13;lo_type=24;defined=$false;role='data';low_opcode='addi'},@{offset=134;lo_offset=138;original_target=536922012;symbol='__tsl9_rf_state';addend=0;lo_type=24;defined=$false;role='data';low_opcode='lbu'},@{offset=148;lo_offset=152;original_target=536922012;symbol='__tsl9_rf_state';addend=0;lo_type=24;defined=$false;role='data';low_opcode='lbu'})},@{name='tsl9_runtime_unported_173bc';start=95164;bytes=126;calls=@();pairs=@(@{offset=12;lo_offset=16;original_target=536922012;symbol='__tsl9_rf_state';addend=0;lo_type=24;defined=$false;role='data';low_opcode='addi'},@{offset=36;lo_offset=40;original_target=94794;symbol='tsl9_rf_task_1724a';addend=0;lo_type=24;defined=$true;role='function';low_opcode='addi'},@{offset=92;lo_offset=96;original_target=94914;symbol='tsl9_rf_status_172c2';addend=0;lo_type=24;defined=$true;role='function';low_opcode='addi'})})
+$rfBodies=@();$rfAllPassed=$true
+foreach($expected in $rfSpecs){
+ $symbols=@($nativeSymbolLookup.Values|Where-Object {$_.name -eq $expected.name})
+ if($symbols.Count -ne 1){throw 'Missing unique peripheral function'}
+ $symbol=$symbols[0];$section=$nativeSections[$symbol.index]
+ if($symbol.type -ne 2 -or ($section.flags-band7) -ne 6 -or $symbol.value+$symbol.size -gt $section.size){throw 'Invalid peripheral function range'}
+ $actual=[byte[]]::new($symbol.size);[Array]::Copy($nativeBytes,$section.offset+$symbol.value,$actual,0,$symbol.size)
+ $original=[byte[]]::new($expected.bytes);[Array]::Copy($irqBytes,$expected.start-0x8000,$original,0,$expected.bytes)
+ $sameLength=$actual.Length -eq $original.Length;$match=$sameLength;$jumpChecks=@();$pairChecks=@()
+ foreach($call in $expected.calls){
+  $sourceValue=if($call.width -eq 4){[BitConverter]::ToUInt32($original,$call.offset)}else{[BitConverter]::ToUInt16($original,$call.offset)}
+  if($call.width -eq 4){
+   if(($sourceValue-band0xfff) -ne (0x6f+128*$call.rd)){throw 'Original JAL rd oracle mismatch'}
+   $imm=(($sourceValue-shr31)-band1)*0x100000+(($sourceValue-shr21)-band0x3ff)*2+(($sourceValue-shr20)-band1)*0x800+(($sourceValue-shr12)-band255)*0x1000
+   if($imm-band0x100000){$imm-=0x200000};$mask=0xfff;$relocType=17
+  }else{
+   $compressedOpcode=if($call.rd -eq 0){0xa001}else{0x2001}
+   if(($sourceValue-band0xe003) -ne $compressedOpcode){throw 'Original RV32 C.J/C.JAL rd oracle mismatch'}
+   $imm=(($sourceValue-shr12)-band1)*2048+(($sourceValue-shr11)-band1)*16+(($sourceValue-shr9)-band3)*256+(($sourceValue-shr8)-band1)*1024+(($sourceValue-shr7)-band1)*64+(($sourceValue-shr6)-band1)*128+(($sourceValue-shr3)-band7)*2+(($sourceValue-shr2)-band1)*32
+   if($imm-band2048){$imm-=4096};$mask=0xe003;$relocType=45
+  }
+  if($expected.start+$call.offset+$imm -ne $call.target){throw 'Original direct call oracle mismatch'}
+  $rr=@($nativeRelocationRecords|Where-Object {$_.target_section -eq $symbol.index -and $_.offset -eq $symbol.value+$call.offset})
+  $ok=$false
+  if($sameLength -and $rr.Count -eq 1){
+   $actualValue=if($call.width -eq 4){[BitConverter]::ToUInt32($actual,$call.offset)}else{[BitConverter]::ToUInt16($actual,$call.offset)}
+   $targets=@($nativeSymbolLookup.Values|Where-Object {$_.name -eq $call.name})
+   if($targets.Count -eq 1){
+    $rs=$nativeSymbolLookup[$rr[0].symbol_table.ToString()+':'+$rr[0].symbol_index.ToString()]
+    $targetOk=if($call.defined){$targets[0].index -ne 0 -and $rs.index -eq $targets[0].index -and $rs.value -eq $targets[0].value}else{$targets[0].index -eq 0 -and $rs.index -eq 0 -and $rs.name -eq $call.name}
+    $ok=$rr[0].type -eq $relocType -and $rr[0].addend -eq 0 -and $targetOk -and ($actualValue-band$mask) -eq ($sourceValue-band$mask)
+   }
+   if($call.width -eq 4){
+    [BitConverter]::GetBytes([uint32]($actualValue-band$mask)).CopyTo($actual,$call.offset);[BitConverter]::GetBytes([uint32]($sourceValue-band$mask)).CopyTo($original,$call.offset)
+   }else{
+    [BitConverter]::GetBytes([uint16]($actualValue-band$mask)).CopyTo($actual,$call.offset);[BitConverter]::GetBytes([uint16]($sourceValue-band$mask)).CopyTo($original,$call.offset)
+   }
+  }
+  if(-not$ok){$match=$false}
+  $jumpChecks+=@([pscustomobject]@{offset=$call.offset;original_target=$call.target;symbol=$call.name;bytes=$call.width;relocation_type=$relocType;verified=$ok})
+ }
+ foreach($pair in $expected.pairs){
+  $hi=[BitConverter]::ToUInt32($original,$pair.offset);$lo=[BitConverter]::ToUInt32($original,$pair.lo_offset)
+  if(($hi-band127) -ne 0x17 -or (($hi-shr7)-band31) -ne (($lo-shr15)-band31)){throw 'Original AUIPC/base register oracle mismatch'}
+  $upper=[long]($hi-band4294963200);if($upper-ge2147483648){$upper-=4294967296}
+  if($pair.lo_type -eq 25){
+   if(($lo-band127) -ne 0x23){throw 'Original low must be S form'}
+   $lower=(($lo-shr25)-band127)*32+(($lo-shr7)-band31);$loMask=0x01fff07f
+  }else{
+   if(($lo-band127) -notin @(0x03,0x13)){throw 'Original low must be load/addi I form'}
+   $lower=($lo-shr20)-band4095;$loMask=0xfffff
+  }
+  if($lower-band2048){$lower-=4096}
+  $address=($expected.start+$pair.offset+$upper+$lower)-band4294967295
+  if($address -ne $pair.original_target){throw 'Original PC-relative address oracle mismatch'}
+  $hiRel=@($nativeRelocationRecords|Where-Object {$_.target_section -eq $symbol.index -and $_.offset -eq $symbol.value+$pair.offset})
+  $loRel=@($nativeRelocationRecords|Where-Object {$_.target_section -eq $symbol.index -and $_.offset -eq $symbol.value+$pair.lo_offset})
+  $ok=$false
+  if($sameLength -and $hiRel.Count -eq 1 -and $loRel.Count -eq 1){
+   $ah=[BitConverter]::ToUInt32($actual,$pair.offset);$al=[BitConverter]::ToUInt32($actual,$pair.lo_offset)
+   $anchor=$nativeSymbolLookup[$loRel[0].symbol_table.ToString()+':'+$loRel[0].symbol_index.ToString()]
+   $hs=$nativeSymbolLookup[$hiRel[0].symbol_table.ToString()+':'+$hiRel[0].symbol_index.ToString()]
+   if($pair.defined){
+    $dest=@($nativeSymbolLookup.Values|Where-Object {$_.name -eq $pair.symbol})
+    $hiOk=$dest.Count -eq 1 -and $dest[0].index -ne 0 -and $hs.index -eq $dest[0].index -and $hs.value+$hiRel[0].addend -eq $dest[0].value+$pair.addend
+   }else{$hiOk=-not $hiRel[0].defined -and $hiRel[0].symbol -eq $pair.symbol -and $hiRel[0].addend -eq $pair.addend}
+   $ok=$hiRel[0].type -eq 23 -and $hiOk -and $loRel[0].type -eq $pair.lo_type -and $loRel[0].addend -eq 0 -and $anchor.index -eq $symbol.index -and $anchor.value -eq $symbol.value+$pair.offset -and ($ah-band0xfff) -eq ($hi-band0xfff) -and ($al-band$loMask) -eq ($lo-band$loMask)
+   [BitConverter]::GetBytes([uint32]($ah-band0xfff)).CopyTo($actual,$pair.offset);[BitConverter]::GetBytes([uint32]($hi-band0xfff)).CopyTo($original,$pair.offset)
+   [BitConverter]::GetBytes([uint32]($al-band$loMask)).CopyTo($actual,$pair.lo_offset);[BitConverter]::GetBytes([uint32]($lo-band$loMask)).CopyTo($original,$pair.lo_offset)
+  }
+  if(-not$ok){$match=$false}
+  $pairChecks+=@([pscustomobject]@{hi_offset=$pair.offset;lo_offset=$pair.lo_offset;original_target=$pair.original_target;symbol=$pair.symbol;addend=$pair.addend;hi_type=23;lo_type=$pair.lo_type;anchor_verified=$ok})
+ }
+ $actualHash=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($actual)).ToLowerInvariant()
+ $originalHash=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($original)).ToLowerInvariant()
+ $bodyRelocs=@($nativeRelocationRecords|Where-Object {$_.target_section -eq $symbol.index -and $_.offset -ge $symbol.value -and $_.offset -lt $symbol.value+$symbol.size}).Count
+ $match=$match -and $actualHash -eq $originalHash -and $bodyRelocs -eq @($expected.calls).Count+2*@($expected.pairs).Count
+ if(-not$match){$rfAllPassed=$false}
+ $rfBodies+=@([pscustomobject]@{name=$expected.name;original_va=$expected.start;expected_bytes=$expected.bytes;actual_bytes=$symbol.size;nonrelocated_bytes_identical=$match;original_normalized_sha256=$originalHash;compiled_normalized_sha256=$actualHash;symbolic_jumps=$jumpChecks;pc_relative_pairs=$pairChecks})
+}
+$nativePassed=$nativePassed -and $rfAllPassed
+
+
+$queueSpecs=@(@{name='tsl9_scheduler_cancel_908e';start=37006;bytes=116;calls=@();pairs=@(@{offset=2;lo_offset=6;original_target=536919560;symbol='__tsl9_scheduler_slots';addend=0;lo_type=24;defined=$false;role='data';low_opcode='addi'})},@{name='tsl9_rf_queue_complete_1743a';start=95290;bytes=58;calls=@(@{offset=40;width=4;target=37006;name='tsl9_scheduler_cancel_908e';rd=1;defined=$true});pairs=@(@{offset=32;lo_offset=36;original_target=95348;symbol='tsl9_rf_queue_handshake_17474';addend=0;lo_type=24;defined=$true;role='function';low_opcode='addi'})},@{name='tsl9_rf_queue_handshake_17474';start=95348;bytes=88;calls=@(@{offset=36;width=4;target=94990;name='tsl9_runtime_unported_1730e';rd=1;defined=$true},@{offset=78;width=4;target=37122;name='tsl9_internal_scheduler_register_9102';rd=1;defined=$true});pairs=@(@{offset=16;lo_offset=20;original_target=95290;symbol='tsl9_rf_queue_complete_1743a';addend=0;lo_type=24;defined=$true;role='function';low_opcode='addi'},@{offset=70;lo_offset=74;original_target=95348;symbol='tsl9_rf_queue_handshake_17474';addend=0;lo_type=24;defined=$true;role='function';low_opcode='addi'})},@{name='tsl9_rf_queue_task_174cc';start=95436;bytes=388;calls=@(@{offset=72;width=4;target=94990;name='tsl9_runtime_unported_1730e';rd=1;defined=$true},@{offset=236;width=4;target=50706;name='tsl9_runtime_unported_c612';rd=1;defined=$false});pairs=@(@{offset=20;lo_offset=24;original_target=536922282;symbol='__tsl9_rf_queue';addend=2;lo_type=24;defined=$false;role='data';low_opcode='lbu'},@{offset=28;lo_offset=32;original_target=536922280;symbol='__tsl9_rf_queue';addend=0;lo_type=24;defined=$false;role='data';low_opcode='addi'},@{offset=52;lo_offset=56;original_target=95290;symbol='tsl9_rf_queue_complete_1743a';addend=0;lo_type=24;defined=$true;role='function';low_opcode='addi'},@{offset=86;lo_offset=90;original_target=536922280;symbol='__tsl9_rf_queue';addend=0;lo_type=25;defined=$false;role='data';low_opcode='sb'},@{offset=100;lo_offset=104;original_target=536922282;symbol='__tsl9_rf_queue';addend=2;lo_type=25;defined=$false;role='data';low_opcode='sb'},@{offset=322;lo_offset=326;original_target=108396;symbol='__tsl9_rf_queue_lookup';addend=0;lo_type=24;defined=$false;role='data';low_opcode='addi'})},@{name='tsl9_runtime_unported_17650';start=95824;bytes=124;calls=@(@{offset=110;width=4;target=95290;name='tsl9_rf_queue_complete_1743a';rd=0;defined=$true});pairs=@(@{offset=6;lo_offset=10;original_target=536922282;symbol='__tsl9_rf_queue';addend=2;lo_type=24;defined=$false;role='data';low_opcode='lbu'},@{offset=16;lo_offset=20;original_target=536922282;symbol='__tsl9_rf_queue';addend=2;lo_type=24;defined=$false;role='data';low_opcode='lbu'},@{offset=30;lo_offset=34;original_target=536922280;symbol='__tsl9_rf_queue';addend=0;lo_type=24;defined=$false;role='data';low_opcode='addi'},@{offset=74;lo_offset=78;original_target=536922281;symbol='__tsl9_rf_queue';addend=1;lo_type=25;defined=$false;role='data';low_opcode='sb'},@{offset=88;lo_offset=92;original_target=536922282;symbol='__tsl9_rf_queue';addend=2;lo_type=25;defined=$false;role='data';low_opcode='sb'})},@{name='tsl9_rf_queue_empty_frame_176cc';start=95948;bytes=80;calls=@(@{offset=70;width=4;target=95824;name='tsl9_runtime_unported_17650';rd=1;defined=$true});pairs=@()},@{name='tsl9_rf_queue_frame_1771c';start=96028;bytes=66;calls=@(@{offset=60;width=4;target=95824;name='tsl9_runtime_unported_17650';rd=0;defined=$true});pairs=@()},@{name='tsl9_rf_queue_select_1775e';start=96094;bytes=114;calls=@(@{offset=80;width=4;target=95824;name='tsl9_runtime_unported_17650';rd=1;defined=$true});pairs=@()},@{name='tsl9_rf_queue_start_17966';start=96614;bytes=50;calls=@(@{offset=30;width=4;target=37122;name='tsl9_internal_scheduler_register_9102';rd=1;defined=$true});pairs=@(@{offset=16;lo_offset=20;original_target=95348;symbol='tsl9_rf_queue_handshake_17474';addend=0;lo_type=24;defined=$true;role='function';low_opcode='addi'})},@{name='tsl9_rf_queue_enable_17998';start=96664;bytes=50;calls=@(@{offset=14;width=4;target=37006;name='tsl9_scheduler_cancel_908e';rd=1;defined=$true},@{offset=26;width=4;target=96094;name='tsl9_rf_queue_select_1775e';rd=0;defined=$true},@{offset=46;width=4;target=37122;name='tsl9_internal_scheduler_register_9102';rd=0;defined=$true});pairs=@(@{offset=4;lo_offset=8;original_target=95948;symbol='tsl9_rf_queue_empty_frame_176cc';addend=0;lo_type=24;defined=$true;role='function';low_opcode='addi'},@{offset=38;lo_offset=42;original_target=95948;symbol='tsl9_rf_queue_empty_frame_176cc';addend=0;lo_type=24;defined=$true;role='function';low_opcode='addi'})},@{name='tsl9_runtime_unported_179ca';start=96714;bytes=88;calls=@(@{offset=66;width=4;target=37006;name='tsl9_scheduler_cancel_908e';rd=1;defined=$true},@{offset=74;width=4;target=96094;name='tsl9_rf_queue_select_1775e';rd=1;defined=$true},@{offset=84;width=4;target=96614;name='tsl9_rf_queue_start_17966';rd=0;defined=$true});pairs=@(@{offset=30;lo_offset=34;original_target=536922280;symbol='__tsl9_rf_queue';addend=0;lo_type=24;defined=$false;role='data';low_opcode='addi'},@{offset=44;lo_offset=48;original_target=95436;symbol='tsl9_rf_queue_task_174cc';addend=0;lo_type=24;defined=$true;role='function';low_opcode='addi'},@{offset=58;lo_offset=62;original_target=95948;symbol='tsl9_rf_queue_empty_frame_176cc';addend=0;lo_type=24;defined=$true;role='function';low_opcode='addi'})})
+$queueBodies=@();$queueAllPassed=$true
+foreach($expected in $queueSpecs){
+ $symbols=@($nativeSymbolLookup.Values|Where-Object {$_.name -eq $expected.name})
+ if($symbols.Count -ne 1){throw 'Missing unique peripheral function'}
+ $symbol=$symbols[0];$section=$nativeSections[$symbol.index]
+ if($symbol.type -ne 2 -or ($section.flags-band7) -ne 6 -or $symbol.value+$symbol.size -gt $section.size){throw 'Invalid peripheral function range'}
+ $actual=[byte[]]::new($symbol.size);[Array]::Copy($nativeBytes,$section.offset+$symbol.value,$actual,0,$symbol.size)
+ $original=[byte[]]::new($expected.bytes);[Array]::Copy($irqBytes,$expected.start-0x8000,$original,0,$expected.bytes)
+ $sameLength=$actual.Length -eq $original.Length;$match=$sameLength;$jumpChecks=@();$pairChecks=@()
+ foreach($call in $expected.calls){
+  $sourceValue=if($call.width -eq 4){[BitConverter]::ToUInt32($original,$call.offset)}else{[BitConverter]::ToUInt16($original,$call.offset)}
+  if($call.width -eq 4){
+   if(($sourceValue-band0xfff) -ne (0x6f+128*$call.rd)){throw 'Original JAL rd oracle mismatch'}
+   $imm=(($sourceValue-shr31)-band1)*0x100000+(($sourceValue-shr21)-band0x3ff)*2+(($sourceValue-shr20)-band1)*0x800+(($sourceValue-shr12)-band255)*0x1000
+   if($imm-band0x100000){$imm-=0x200000};$mask=0xfff;$relocType=17
+  }else{
+   $compressedOpcode=if($call.rd -eq 0){0xa001}else{0x2001}
+   if(($sourceValue-band0xe003) -ne $compressedOpcode){throw 'Original RV32 C.J/C.JAL rd oracle mismatch'}
+   $imm=(($sourceValue-shr12)-band1)*2048+(($sourceValue-shr11)-band1)*16+(($sourceValue-shr9)-band3)*256+(($sourceValue-shr8)-band1)*1024+(($sourceValue-shr7)-band1)*64+(($sourceValue-shr6)-band1)*128+(($sourceValue-shr3)-band7)*2+(($sourceValue-shr2)-band1)*32
+   if($imm-band2048){$imm-=4096};$mask=0xe003;$relocType=45
+  }
+  if($expected.start+$call.offset+$imm -ne $call.target){throw 'Original direct call oracle mismatch'}
+  $rr=@($nativeRelocationRecords|Where-Object {$_.target_section -eq $symbol.index -and $_.offset -eq $symbol.value+$call.offset})
+  $ok=$false
+  if($sameLength -and $rr.Count -eq 1){
+   $actualValue=if($call.width -eq 4){[BitConverter]::ToUInt32($actual,$call.offset)}else{[BitConverter]::ToUInt16($actual,$call.offset)}
+   $targets=@($nativeSymbolLookup.Values|Where-Object {$_.name -eq $call.name})
+   if($targets.Count -eq 1){
+    $rs=$nativeSymbolLookup[$rr[0].symbol_table.ToString()+':'+$rr[0].symbol_index.ToString()]
+    $targetOk=if($call.defined){$targets[0].index -ne 0 -and $rs.index -eq $targets[0].index -and $rs.value -eq $targets[0].value}else{$targets[0].index -eq 0 -and $rs.index -eq 0 -and $rs.name -eq $call.name}
+    $ok=$rr[0].type -eq $relocType -and $rr[0].addend -eq 0 -and $targetOk -and ($actualValue-band$mask) -eq ($sourceValue-band$mask)
+   }
+   if($call.width -eq 4){
+    [BitConverter]::GetBytes([uint32]($actualValue-band$mask)).CopyTo($actual,$call.offset);[BitConverter]::GetBytes([uint32]($sourceValue-band$mask)).CopyTo($original,$call.offset)
+   }else{
+    [BitConverter]::GetBytes([uint16]($actualValue-band$mask)).CopyTo($actual,$call.offset);[BitConverter]::GetBytes([uint16]($sourceValue-band$mask)).CopyTo($original,$call.offset)
+   }
+  }
+  if(-not$ok){$match=$false}
+  $jumpChecks+=@([pscustomobject]@{offset=$call.offset;original_target=$call.target;symbol=$call.name;bytes=$call.width;relocation_type=$relocType;verified=$ok})
+ }
+ foreach($pair in $expected.pairs){
+  $hi=[BitConverter]::ToUInt32($original,$pair.offset);$lo=[BitConverter]::ToUInt32($original,$pair.lo_offset)
+  if(($hi-band127) -ne 0x17 -or (($hi-shr7)-band31) -ne (($lo-shr15)-band31)){throw 'Original AUIPC/base register oracle mismatch'}
+  $upper=[long]($hi-band4294963200);if($upper-ge2147483648){$upper-=4294967296}
+  if($pair.lo_type -eq 25){
+   if(($lo-band127) -ne 0x23){throw 'Original low must be S form'}
+   $lower=(($lo-shr25)-band127)*32+(($lo-shr7)-band31);$loMask=0x01fff07f
+  }else{
+   if(($lo-band127) -notin @(0x03,0x13)){throw 'Original low must be load/addi I form'}
+   $lower=($lo-shr20)-band4095;$loMask=0xfffff
+  }
+  if($lower-band2048){$lower-=4096}
+  $address=($expected.start+$pair.offset+$upper+$lower)-band4294967295
+  if($address -ne $pair.original_target){throw 'Original PC-relative address oracle mismatch'}
+  $hiRel=@($nativeRelocationRecords|Where-Object {$_.target_section -eq $symbol.index -and $_.offset -eq $symbol.value+$pair.offset})
+  $loRel=@($nativeRelocationRecords|Where-Object {$_.target_section -eq $symbol.index -and $_.offset -eq $symbol.value+$pair.lo_offset})
+  $ok=$false
+  if($sameLength -and $hiRel.Count -eq 1 -and $loRel.Count -eq 1){
+   $ah=[BitConverter]::ToUInt32($actual,$pair.offset);$al=[BitConverter]::ToUInt32($actual,$pair.lo_offset)
+   $anchor=$nativeSymbolLookup[$loRel[0].symbol_table.ToString()+':'+$loRel[0].symbol_index.ToString()]
+   $hs=$nativeSymbolLookup[$hiRel[0].symbol_table.ToString()+':'+$hiRel[0].symbol_index.ToString()]
+   if($pair.defined){
+    $dest=@($nativeSymbolLookup.Values|Where-Object {$_.name -eq $pair.symbol})
+    $hiOk=$dest.Count -eq 1 -and $dest[0].index -ne 0 -and $hs.index -eq $dest[0].index -and $hs.value+$hiRel[0].addend -eq $dest[0].value+$pair.addend
+   }else{$hiOk=-not $hiRel[0].defined -and $hiRel[0].symbol -eq $pair.symbol -and $hiRel[0].addend -eq $pair.addend}
+   $ok=$hiRel[0].type -eq 23 -and $hiOk -and $loRel[0].type -eq $pair.lo_type -and $loRel[0].addend -eq 0 -and $anchor.index -eq $symbol.index -and $anchor.value -eq $symbol.value+$pair.offset -and ($ah-band0xfff) -eq ($hi-band0xfff) -and ($al-band$loMask) -eq ($lo-band$loMask)
+   [BitConverter]::GetBytes([uint32]($ah-band0xfff)).CopyTo($actual,$pair.offset);[BitConverter]::GetBytes([uint32]($hi-band0xfff)).CopyTo($original,$pair.offset)
+   [BitConverter]::GetBytes([uint32]($al-band$loMask)).CopyTo($actual,$pair.lo_offset);[BitConverter]::GetBytes([uint32]($lo-band$loMask)).CopyTo($original,$pair.lo_offset)
+  }
+  if(-not$ok){$match=$false}
+  $pairChecks+=@([pscustomobject]@{hi_offset=$pair.offset;lo_offset=$pair.lo_offset;original_target=$pair.original_target;symbol=$pair.symbol;addend=$pair.addend;hi_type=23;lo_type=$pair.lo_type;anchor_verified=$ok})
+ }
+ $actualHash=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($actual)).ToLowerInvariant()
+ $originalHash=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($original)).ToLowerInvariant()
+ $bodyRelocs=@($nativeRelocationRecords|Where-Object {$_.target_section -eq $symbol.index -and $_.offset -ge $symbol.value -and $_.offset -lt $symbol.value+$symbol.size}).Count
+ $match=$match -and $actualHash -eq $originalHash -and $bodyRelocs -eq @($expected.calls).Count+2*@($expected.pairs).Count
+ if(-not$match){$queueAllPassed=$false}
+ $queueBodies+=@([pscustomobject]@{name=$expected.name;original_va=$expected.start;expected_bytes=$expected.bytes;actual_bytes=$symbol.size;nonrelocated_bytes_identical=$match;original_normalized_sha256=$originalHash;compiled_normalized_sha256=$actualHash;symbolic_jumps=$jumpChecks;pc_relative_pairs=$pairChecks})
+}
+$nativePassed=$nativePassed -and $queueAllPassed
+
+$txSpecs=@(@{name='tsl9_runtime_unported_8202';start=33282;bytes=18;calls=@();pairs=@()},@{name='tsl9_tx_gate_8214';start=33300;bytes=42;calls=@();pairs=@()},@{name='tsl9_tx_memset_8518';start=34072;bytes=168;calls=@();pairs=@()},@{name='tsl9_tx_apply_c544';start=50500;bytes=206;calls=@(@{offset=168;width=4;target=75876;name='tsl9_runtime_unported_12864';rd=0;defined=$true});pairs=@()},@{name='tsl9_runtime_unported_c612';start=50706;bytes=34;calls=@(@{offset=32;width=2;target=50500;name='tsl9_tx_apply_c544';rd=0;defined=$true});pairs=@(@{offset=22;lo_offset=26;original_target=536920716;symbol='__tsl9_can_status_record';addend=0;lo_type=24;defined=$false;role='data';low_opcode='addi'})},@{name='tsl9_tx_clear_c634';start=50740;bytes=18;calls=@();pairs=@()},@{name='tsl9_runtime_unported_12864';start=75876;bytes=86;calls=@(@{offset=10;width=4;target=33300;name='tsl9_tx_gate_8214';rd=1;defined=$true},@{offset=66;width=4;target=100856;name='tsl9_can_mailbox_189f8';rd=1;defined=$true},@{offset=80;width=4;target=92400;name='tsl9_spi_transmit_168f0';rd=1;defined=$true});pairs=@()},@{name='tsl9_spi_byte_1660a';start=91658;bytes=72;calls=@();pairs=@()},@{name='tsl9_spi_write_16652';start=91730;bytes=96;calls=@(@{offset=46;width=4;target=91658;name='tsl9_spi_byte_1660a';rd=1;defined=$true},@{offset=56;width=4;target=91658;name='tsl9_spi_byte_1660a';rd=1;defined=$true},@{offset=90;width=4;target=91658;name='tsl9_spi_byte_1660a';rd=1;defined=$true});pairs=@()},@{name='tsl9_spi_modify_166b2';start=91826;bytes=86;calls=@(@{offset=42;width=4;target=91658;name='tsl9_spi_byte_1660a';rd=1;defined=$true},@{offset=50;width=4;target=91658;name='tsl9_spi_byte_1660a';rd=1;defined=$true},@{offset=58;width=4;target=91658;name='tsl9_spi_byte_1660a';rd=1;defined=$true},@{offset=66;width=4;target=91658;name='tsl9_spi_byte_1660a';rd=1;defined=$true});pairs=@()},@{name='tsl9_spi_read_16708';start=91912;bytes=72;calls=@(@{offset=38;width=4;target=91658;name='tsl9_spi_byte_1660a';rd=1;defined=$true},@{offset=46;width=4;target=91658;name='tsl9_spi_byte_1660a';rd=1;defined=$true},@{offset=52;width=4;target=91658;name='tsl9_spi_byte_1660a';rd=1;defined=$true});pairs=@()},@{name='tsl9_spi_wait_16750';start=91984;bytes=84;calls=@(@{offset=24;width=4;target=91826;name='tsl9_spi_modify_166b2';rd=1;defined=$true},@{offset=28;width=4;target=33200;name='tsl9_internal_periph_clock_81b0';rd=1;defined=$true},@{offset=36;width=4;target=33200;name='tsl9_internal_periph_clock_81b0';rd=1;defined=$true},@{offset=68;width=4;target=91912;name='tsl9_spi_read_16708';rd=1;defined=$true});pairs=@()},@{name='tsl9_spi_write_reg_167a4';start=92068;bytes=76;calls=@(@{offset=40;width=4;target=91658;name='tsl9_spi_byte_1660a';rd=1;defined=$true},@{offset=48;width=4;target=91658;name='tsl9_spi_byte_1660a';rd=1;defined=$true},@{offset=56;width=4;target=91658;name='tsl9_spi_byte_1660a';rd=1;defined=$true});pairs=@()},@{name='tsl9_spi_capture_167f0';start=92144;bytes=142;calls=@(@{offset=34;width=4;target=91658;name='tsl9_spi_byte_1660a';rd=1;defined=$true},@{offset=46;width=4;target=91658;name='tsl9_spi_byte_1660a';rd=1;defined=$true},@{offset=52;width=4;target=91658;name='tsl9_spi_byte_1660a';rd=1;defined=$true},@{offset=126;width=4;target=76248;name='tsl9_internal_can_enqueue_129d8';rd=1;defined=$true});pairs=@()},@{name='tsl9_runtime_unported_1687e';start=92286;bytes=70;calls=@(@{offset=14;width=4;target=91912;name='tsl9_spi_read_16708';rd=1;defined=$true},@{offset=32;width=4;target=92144;name='tsl9_spi_capture_167f0';rd=1;defined=$true},@{offset=46;width=4;target=92144;name='tsl9_spi_capture_167f0';rd=1;defined=$true},@{offset=66;width=4;target=92068;name='tsl9_spi_write_reg_167a4';rd=0;defined=$true});pairs=@()},@{name='tsl9_spi_transmit_168f0';start=92400;bytes=246;calls=@(@{offset=82;width=4;target=34072;name='tsl9_tx_memset_8518';rd=1;defined=$true},@{offset=144;width=4;target=91912;name='tsl9_spi_read_16708';rd=1;defined=$true},@{offset=176;width=4;target=91730;name='tsl9_spi_write_16652';rd=1;defined=$true},@{offset=190;width=4;target=91826;name='tsl9_spi_modify_166b2';rd=1;defined=$true},@{offset=200;width=4;target=91912;name='tsl9_spi_read_16708';rd=1;defined=$true});pairs=@()},@{name='tsl9_can_mailbox_189f8';start=100856;bytes=212;calls=@();pairs=@()})
+$txBodies=@();$txAllPassed=$true
+foreach($expected in $txSpecs){
+ $symbols=@($nativeSymbolLookup.Values|Where-Object {$_.name -eq $expected.name})
+ if($symbols.Count -ne 1){throw 'Missing unique peripheral function'}
+ $symbol=$symbols[0];$section=$nativeSections[$symbol.index]
+ if($symbol.type -ne 2 -or ($section.flags-band7) -ne 6 -or $symbol.value+$symbol.size -gt $section.size){throw 'Invalid peripheral function range'}
+ $actual=[byte[]]::new($symbol.size);[Array]::Copy($nativeBytes,$section.offset+$symbol.value,$actual,0,$symbol.size)
+ $original=[byte[]]::new($expected.bytes);[Array]::Copy($irqBytes,$expected.start-0x8000,$original,0,$expected.bytes)
+ $sameLength=$actual.Length -eq $original.Length;$match=$sameLength;$jumpChecks=@();$pairChecks=@()
+ foreach($call in $expected.calls){
+  $sourceValue=if($call.width -eq 4){[BitConverter]::ToUInt32($original,$call.offset)}else{[BitConverter]::ToUInt16($original,$call.offset)}
+  if($call.width -eq 4){
+   if(($sourceValue-band0xfff) -ne (0x6f+128*$call.rd)){throw 'Original JAL rd oracle mismatch'}
+   $imm=(($sourceValue-shr31)-band1)*0x100000+(($sourceValue-shr21)-band0x3ff)*2+(($sourceValue-shr20)-band1)*0x800+(($sourceValue-shr12)-band255)*0x1000
+   if($imm-band0x100000){$imm-=0x200000};$mask=0xfff;$relocType=17
+  }else{
+   $compressedOpcode=if($call.rd -eq 0){0xa001}else{0x2001}
+   if(($sourceValue-band0xe003) -ne $compressedOpcode){throw 'Original RV32 C.J/C.JAL rd oracle mismatch'}
+   $imm=(($sourceValue-shr12)-band1)*2048+(($sourceValue-shr11)-band1)*16+(($sourceValue-shr9)-band3)*256+(($sourceValue-shr8)-band1)*1024+(($sourceValue-shr7)-band1)*64+(($sourceValue-shr6)-band1)*128+(($sourceValue-shr3)-band7)*2+(($sourceValue-shr2)-band1)*32
+   if($imm-band2048){$imm-=4096};$mask=0xe003;$relocType=45
+  }
+  if($expected.start+$call.offset+$imm -ne $call.target){throw 'Original direct call oracle mismatch'}
+  $rr=@($nativeRelocationRecords|Where-Object {$_.target_section -eq $symbol.index -and $_.offset -eq $symbol.value+$call.offset})
+  $ok=$false
+  if($sameLength -and $rr.Count -eq 1){
+   $actualValue=if($call.width -eq 4){[BitConverter]::ToUInt32($actual,$call.offset)}else{[BitConverter]::ToUInt16($actual,$call.offset)}
+   $targets=@($nativeSymbolLookup.Values|Where-Object {$_.name -eq $call.name})
+   if($targets.Count -eq 1){
+    $rs=$nativeSymbolLookup[$rr[0].symbol_table.ToString()+':'+$rr[0].symbol_index.ToString()]
+    $targetOk=if($call.defined){$targets[0].index -ne 0 -and $rs.index -eq $targets[0].index -and $rs.value -eq $targets[0].value}else{$targets[0].index -eq 0 -and $rs.index -eq 0 -and $rs.name -eq $call.name}
+    $ok=$rr[0].type -eq $relocType -and $rr[0].addend -eq 0 -and $targetOk -and ($actualValue-band$mask) -eq ($sourceValue-band$mask)
+   }
+   if($call.width -eq 4){
+    [BitConverter]::GetBytes([uint32]($actualValue-band$mask)).CopyTo($actual,$call.offset);[BitConverter]::GetBytes([uint32]($sourceValue-band$mask)).CopyTo($original,$call.offset)
+   }else{
+    [BitConverter]::GetBytes([uint16]($actualValue-band$mask)).CopyTo($actual,$call.offset);[BitConverter]::GetBytes([uint16]($sourceValue-band$mask)).CopyTo($original,$call.offset)
+   }
+  }
+  if(-not$ok){$match=$false}
+  $jumpChecks+=@([pscustomobject]@{offset=$call.offset;original_target=$call.target;symbol=$call.name;bytes=$call.width;relocation_type=$relocType;verified=$ok})
+ }
+ foreach($pair in $expected.pairs){
+  $hi=[BitConverter]::ToUInt32($original,$pair.offset);$lo=[BitConverter]::ToUInt32($original,$pair.lo_offset)
+  if(($hi-band127) -ne 0x17 -or (($hi-shr7)-band31) -ne (($lo-shr15)-band31)){throw 'Original AUIPC/base register oracle mismatch'}
+  $upper=[long]($hi-band4294963200);if($upper-ge2147483648){$upper-=4294967296}
+  if($pair.lo_type -eq 25){
+   if(($lo-band127) -ne 0x23){throw 'Original low must be S form'}
+   $lower=(($lo-shr25)-band127)*32+(($lo-shr7)-band31);$loMask=0x01fff07f
+  }else{
+   if(($lo-band127) -notin @(0x03,0x13)){throw 'Original low must be load/addi I form'}
+   $lower=($lo-shr20)-band4095;$loMask=0xfffff
+  }
+  if($lower-band2048){$lower-=4096}
+  $address=($expected.start+$pair.offset+$upper+$lower)-band4294967295
+  if($address -ne $pair.original_target){throw 'Original PC-relative address oracle mismatch'}
+  $hiRel=@($nativeRelocationRecords|Where-Object {$_.target_section -eq $symbol.index -and $_.offset -eq $symbol.value+$pair.offset})
+  $loRel=@($nativeRelocationRecords|Where-Object {$_.target_section -eq $symbol.index -and $_.offset -eq $symbol.value+$pair.lo_offset})
+  $ok=$false
+  if($sameLength -and $hiRel.Count -eq 1 -and $loRel.Count -eq 1){
+   $ah=[BitConverter]::ToUInt32($actual,$pair.offset);$al=[BitConverter]::ToUInt32($actual,$pair.lo_offset)
+   $anchor=$nativeSymbolLookup[$loRel[0].symbol_table.ToString()+':'+$loRel[0].symbol_index.ToString()]
+   $hs=$nativeSymbolLookup[$hiRel[0].symbol_table.ToString()+':'+$hiRel[0].symbol_index.ToString()]
+   if($pair.defined){
+    $dest=@($nativeSymbolLookup.Values|Where-Object {$_.name -eq $pair.symbol})
+    $hiOk=$dest.Count -eq 1 -and $dest[0].index -ne 0 -and $hs.index -eq $dest[0].index -and $hs.value+$hiRel[0].addend -eq $dest[0].value+$pair.addend
+   }else{$hiOk=-not $hiRel[0].defined -and $hiRel[0].symbol -eq $pair.symbol -and $hiRel[0].addend -eq $pair.addend}
+   $ok=$hiRel[0].type -eq 23 -and $hiOk -and $loRel[0].type -eq $pair.lo_type -and $loRel[0].addend -eq 0 -and $anchor.index -eq $symbol.index -and $anchor.value -eq $symbol.value+$pair.offset -and ($ah-band0xfff) -eq ($hi-band0xfff) -and ($al-band$loMask) -eq ($lo-band$loMask)
+   [BitConverter]::GetBytes([uint32]($ah-band0xfff)).CopyTo($actual,$pair.offset);[BitConverter]::GetBytes([uint32]($hi-band0xfff)).CopyTo($original,$pair.offset)
+   [BitConverter]::GetBytes([uint32]($al-band$loMask)).CopyTo($actual,$pair.lo_offset);[BitConverter]::GetBytes([uint32]($lo-band$loMask)).CopyTo($original,$pair.lo_offset)
+  }
+  if(-not$ok){$match=$false}
+  $pairChecks+=@([pscustomobject]@{hi_offset=$pair.offset;lo_offset=$pair.lo_offset;original_target=$pair.original_target;symbol=$pair.symbol;addend=$pair.addend;hi_type=23;lo_type=$pair.lo_type;anchor_verified=$ok})
+ }
+ $actualHash=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($actual)).ToLowerInvariant()
+ $originalHash=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($original)).ToLowerInvariant()
+ $bodyRelocs=@($nativeRelocationRecords|Where-Object {$_.target_section -eq $symbol.index -and $_.offset -ge $symbol.value -and $_.offset -lt $symbol.value+$symbol.size}).Count
+ $match=$match -and $actualHash -eq $originalHash -and $bodyRelocs -eq @($expected.calls).Count+2*@($expected.pairs).Count
+ if(-not$match){$txAllPassed=$false}
+ $txBodies+=@([pscustomobject]@{name=$expected.name;original_va=$expected.start;expected_bytes=$expected.bytes;actual_bytes=$symbol.size;nonrelocated_bytes_identical=$match;original_normalized_sha256=$originalHash;compiled_normalized_sha256=$actualHash;symbolic_jumps=$jumpChecks;pc_relative_pairs=$pairChecks})
+}
+$nativePassed=$nativePassed -and $txAllPassed
+
+[pscustomobject]@{suite=$nativeMode;passed=$nativePassed;tx_bodies=$txBodies;tx_symbolic_jumps=35;tx_pc_relative_pairs=1;queue_bodies=$queueBodies;queue_symbolic_jumps=16;queue_pc_relative_pairs=21;rf_bodies=$rfBodies;rf_symbolic_jumps=4;rf_pc_relative_pairs=24;services_bodies=$servicesBodies;services_symbolic_jumps=25;services_pc_relative_pairs=7;internal_aliases=$nativeAliasProofs;ble_bodies=$bleBodies;ble_symbolic_jumps=6;ble_pc_relative_pairs=10;ble_readonly_data=$bleRoProof;config_bodies=$configBodies;config_symbolic_jumps=9;config_pc_relative_pairs=1;sgpio_bodies=$sgpioBodies;sgpio_symbolic_jumps=4;sgpio_pc_relative_pairs=3;board_bodies=$boardBodies;board_symbolic_jumps=6;entry_bodies=$entryBodies;entry_symbolic_jumps=29;entry_pc_relative_pairs=1;peripheral_bodies=$peripheralBodies;symbolic_jumps=8;pc_relative_pairs=19;event_bodies=$eventBodies;event_symbolic_jumps=4;vector_words=82;zero_words=20;pointer_relocations=62;vector_slots=$vectorSlots;default_bodies=$vectorPrimitiveBodies;image_entry_jal_verified=$true;vector_placement_verified=$false;physical_irq_count_verified=$false;irq_bodies=$irqBodies;original_body_equality_verified=$nativePassed;compiler=$nativeClang;compiler_sha256=(Get-FileHash -LiteralPath $nativeClang).Hash.ToLowerInvariant();flags=$nativeFlags;source_sha256=$nativeBefore;object=$nativeObject;object_sha256=(Get-FileHash -LiteralPath $nativeObject).Hash.ToLowerInvariant();object_bytes=$nativeBytes.Length;elf_class=32;elf_type='ET_REL';machine='RISC-V';entry=0;elf_flags=(Read-Native32 36);undefined_symbols=$nativeUndefined;writable_allocated_sections=$nativeWritable;exports=$nativeGlobals;relocations=$nativeRelocations;relocation_records=$nativeRelocationRecords;relocatable_bundle=$true;final_layout_dependencies=$nativeUndefined;direct_clock_c_symbols_closed=$true;linker=$nativeLld;linker_sha256=(Get-FileHash -LiteralPath $nativeLld -Algorithm SHA256).Hash.ToLowerInvariant();linker_flags=@('-r','--no-relax');components=$nativePartRecords;linked_image=$false;native_bin=$false;device_abi_verified=$false;network=$false;original_executed=$false;hardware=$false}|ConvertTo-Json -Depth 7 -Compress
+exit $(if($nativePassed){0}else{1})

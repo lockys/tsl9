@@ -1,0 +1,2950 @@
+{
+  "inputs": {
+    "src/native/receive/record_continuations.c": "8f3e6bf141c89a8236e9eb075aa7d6af604c58e7ff8aec5b382462dd5a52d85e",
+    "src/source-manifest.json": "30e7076ed9fa896f5745024ab6fa0a9f016124a2dd11ae12fe566e2107f06479",
+    "src/source-build-manifest.json": "466883524eca536c88653bce14057ec68c8c94d2c56368e185f1c2116abaf739",
+    "experiments/tsl9-record-continuations/spec-v1.json": "9207967d0689aca3c11a779ac1459bf0e00cc5de8487aca8fb3c18ae2c25180e",
+    "experiments/v4160-bd46-bd50-addrsig-evidence/elf_reader-v4.py": "2f7a5dc2d4eeb823e0e4c63f81b3c4fdcffe7cbb39262dc7f6731be675016b15"
+  },
+  "split_sha256": "4e4598c12a9aef3292b0e7f88dcf8e113b433100565894ad8cc58b89c372f08a",
+  "clang_sha256": "047dfde05acc6fcce5af669e25cd8d40b4f509b8842d151d6d8a43a1c6a35fd6",
+  "stdint_sha256": "7ce5540d5fb6e8da9760928e76cbdd5ebef329d701ad598d30d8e6f9d5d78b34",
+  "profile": "queue-consumer-a0-a5",
+  "flags": {
+    "c": [
+      "--target=riscv32-unknown-elf",
+      "-march=rv32imac_zicsr",
+      "-mabi=ilp32",
+      "-Oz",
+      "-mllvm",
+      "-enable-machine-outliner=never",
+      "-ffreestanding",
+      "-fno-builtin",
+      "-fno-stack-protector",
+      "-fno-unwind-tables",
+      "-fno-asynchronous-unwind-tables",
+      "-mno-relax",
+      "-ffunction-sections",
+      "-fdata-sections",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-x",
+      "c",
+      "-std=c11",
+      "-ffixed-x1",
+      "-ffixed-x2",
+      "-ffixed-x3",
+      "-ffixed-x4",
+      "-ffixed-x5",
+      "-ffixed-x6",
+      "-ffixed-x7",
+      "-ffixed-x8",
+      "-ffixed-x9",
+      "-ffixed-x16",
+      "-ffixed-x17",
+      "-ffixed-x18",
+      "-ffixed-x19",
+      "-ffixed-x20",
+      "-ffixed-x21",
+      "-ffixed-x22",
+      "-ffixed-x23",
+      "-ffixed-x24",
+      "-ffixed-x25",
+      "-ffixed-x26",
+      "-ffixed-x27",
+      "-ffixed-x28",
+      "-ffixed-x29",
+      "-ffixed-x30",
+      "-ffixed-x31"
+    ],
+    "cpp": [
+      "--target=riscv32-unknown-elf",
+      "-march=rv32imac_zicsr",
+      "-mabi=ilp32",
+      "-Oz",
+      "-mllvm",
+      "-enable-machine-outliner=never",
+      "-ffreestanding",
+      "-fno-builtin",
+      "-fno-stack-protector",
+      "-fno-unwind-tables",
+      "-fno-asynchronous-unwind-tables",
+      "-mno-relax",
+      "-ffunction-sections",
+      "-fdata-sections",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-x",
+      "c++",
+      "-std=c++17",
+      "-fno-exceptions",
+      "-ffixed-x1",
+      "-ffixed-x2",
+      "-ffixed-x3",
+      "-ffixed-x4",
+      "-ffixed-x5",
+      "-ffixed-x6",
+      "-ffixed-x7",
+      "-ffixed-x8",
+      "-ffixed-x9",
+      "-ffixed-x16",
+      "-ffixed-x17",
+      "-ffixed-x18",
+      "-ffixed-x19",
+      "-ffixed-x20",
+      "-ffixed-x21",
+      "-ffixed-x22",
+      "-ffixed-x23",
+      "-ffixed-x24",
+      "-ffixed-x25",
+      "-ffixed-x26",
+      "-ffixed-x27",
+      "-ffixed-x28",
+      "-ffixed-x29",
+      "-ffixed-x30",
+      "-ffixed-x31"
+    ]
+  },
+  "python_optimize": 1
+}
+command ["C:\\Users\\locky\\AppData\\Local\\Android\\Sdk\\ndk\\27.1.12297006\\toolchains\\llvm\\prebuilt\\windows-x86_64\\bin\\clang.exe", "--target=riscv32-unknown-elf", "-march=rv32imac_zicsr", "-mabi=ilp32", "-Oz", "-mllvm", "-enable-machine-outliner=never", "-ffreestanding", "-fno-builtin", "-fno-stack-protector", "-fno-unwind-tables", "-fno-asynchronous-unwind-tables", "-mno-relax", "-ffunction-sections", "-fdata-sections", "-Wall", "-Wextra", "-Werror", "-x", "c", "-std=c11", "-ffixed-x1", "-ffixed-x2", "-ffixed-x3", "-ffixed-x4", "-ffixed-x5", "-ffixed-x6", "-ffixed-x7", "-ffixed-x8", "-ffixed-x9", "-ffixed-x16", "-ffixed-x17", "-ffixed-x18", "-ffixed-x19", "-ffixed-x20", "-ffixed-x21", "-ffixed-x22", "-ffixed-x23", "-ffixed-x24", "-ffixed-x25", "-ffixed-x26", "-ffixed-x27", "-ffixed-x28", "-ffixed-x29", "-ffixed-x30", "-ffixed-x31", "-H", "-c", "C:\\Users\\locky\\AppData\\Local\\Temp\\bd46-addrsig-4kkrvv2c\\original.c", "-o", "C:\\Users\\locky\\AppData\\Local\\Temp\\bd46-addrsig-4kkrvv2c\\c-original.o"]
+include trace ["C:/Users/locky/AppData/Local/Android/Sdk/ndk/27.1.12297006/toolchains/llvm/prebuilt/windows-x86_64/lib/clang/18/include/stdint.h"]
+c original sha256 93b44375739aea2e64f42ff6c9cd87e9bcb2633ac92e098eab8c09d1952ebd3f
+command ["C:\\Users\\locky\\AppData\\Local\\Android\\Sdk\\ndk\\27.1.12297006\\toolchains\\llvm\\prebuilt\\windows-x86_64\\bin\\clang.exe", "--target=riscv32-unknown-elf", "-march=rv32imac_zicsr", "-mabi=ilp32", "-Oz", "-mllvm", "-enable-machine-outliner=never", "-ffreestanding", "-fno-builtin", "-fno-stack-protector", "-fno-unwind-tables", "-fno-asynchronous-unwind-tables", "-mno-relax", "-ffunction-sections", "-fdata-sections", "-Wall", "-Wextra", "-Werror", "-x", "c", "-std=c11", "-ffixed-x1", "-ffixed-x2", "-ffixed-x3", "-ffixed-x4", "-ffixed-x5", "-ffixed-x6", "-ffixed-x7", "-ffixed-x8", "-ffixed-x9", "-ffixed-x16", "-ffixed-x17", "-ffixed-x18", "-ffixed-x19", "-ffixed-x20", "-ffixed-x21", "-ffixed-x22", "-ffixed-x23", "-ffixed-x24", "-ffixed-x25", "-ffixed-x26", "-ffixed-x27", "-ffixed-x28", "-ffixed-x29", "-ffixed-x30", "-ffixed-x31", "-H", "-c", "C:\\Users\\locky\\AppData\\Local\\Temp\\bd46-addrsig-4kkrvv2c\\split.c", "-o", "C:\\Users\\locky\\AppData\\Local\\Temp\\bd46-addrsig-4kkrvv2c\\c-split.o"]
+include trace ["C:/Users/locky/AppData/Local/Android/Sdk/ndk/27.1.12297006/toolchains/llvm/prebuilt/windows-x86_64/lib/clang/18/include/stdint.h"]
+c split sha256 3fe3a5f25c7738bd5a10958244f54e160c8565378aecdb44a07b78c7c0921f7f
+command ["C:\\Users\\locky\\AppData\\Local\\Android\\Sdk\\ndk\\27.1.12297006\\toolchains\\llvm\\prebuilt\\windows-x86_64\\bin\\clang.exe", "--target=riscv32-unknown-elf", "-march=rv32imac_zicsr", "-mabi=ilp32", "-Oz", "-mllvm", "-enable-machine-outliner=never", "-ffreestanding", "-fno-builtin", "-fno-stack-protector", "-fno-unwind-tables", "-fno-asynchronous-unwind-tables", "-mno-relax", "-ffunction-sections", "-fdata-sections", "-Wall", "-Wextra", "-Werror", "-x", "c++", "-std=c++17", "-fno-exceptions", "-ffixed-x1", "-ffixed-x2", "-ffixed-x3", "-ffixed-x4", "-ffixed-x5", "-ffixed-x6", "-ffixed-x7", "-ffixed-x8", "-ffixed-x9", "-ffixed-x16", "-ffixed-x17", "-ffixed-x18", "-ffixed-x19", "-ffixed-x20", "-ffixed-x21", "-ffixed-x22", "-ffixed-x23", "-ffixed-x24", "-ffixed-x25", "-ffixed-x26", "-ffixed-x27", "-ffixed-x28", "-ffixed-x29", "-ffixed-x30", "-ffixed-x31", "-H", "-c", "C:\\Users\\locky\\AppData\\Local\\Temp\\bd46-addrsig-4kkrvv2c\\original.c", "-o", "C:\\Users\\locky\\AppData\\Local\\Temp\\bd46-addrsig-4kkrvv2c\\cpp-original.o"]
+include trace ["C:/Users/locky/AppData/Local/Android/Sdk/ndk/27.1.12297006/toolchains/llvm/prebuilt/windows-x86_64/lib/clang/18/include/stdint.h"]
+cpp original sha256 93b44375739aea2e64f42ff6c9cd87e9bcb2633ac92e098eab8c09d1952ebd3f
+command ["C:\\Users\\locky\\AppData\\Local\\Android\\Sdk\\ndk\\27.1.12297006\\toolchains\\llvm\\prebuilt\\windows-x86_64\\bin\\clang.exe", "--target=riscv32-unknown-elf", "-march=rv32imac_zicsr", "-mabi=ilp32", "-Oz", "-mllvm", "-enable-machine-outliner=never", "-ffreestanding", "-fno-builtin", "-fno-stack-protector", "-fno-unwind-tables", "-fno-asynchronous-unwind-tables", "-mno-relax", "-ffunction-sections", "-fdata-sections", "-Wall", "-Wextra", "-Werror", "-x", "c++", "-std=c++17", "-fno-exceptions", "-ffixed-x1", "-ffixed-x2", "-ffixed-x3", "-ffixed-x4", "-ffixed-x5", "-ffixed-x6", "-ffixed-x7", "-ffixed-x8", "-ffixed-x9", "-ffixed-x16", "-ffixed-x17", "-ffixed-x18", "-ffixed-x19", "-ffixed-x20", "-ffixed-x21", "-ffixed-x22", "-ffixed-x23", "-ffixed-x24", "-ffixed-x25", "-ffixed-x26", "-ffixed-x27", "-ffixed-x28", "-ffixed-x29", "-ffixed-x30", "-ffixed-x31", "-H", "-c", "C:\\Users\\locky\\AppData\\Local\\Temp\\bd46-addrsig-4kkrvv2c\\split.c", "-o", "C:\\Users\\locky\\AppData\\Local\\Temp\\bd46-addrsig-4kkrvv2c\\cpp-split.o"]
+include trace ["C:/Users/locky/AppData/Local/Android/Sdk/ndk/27.1.12297006/toolchains/llvm/prebuilt/windows-x86_64/lib/clang/18/include/stdint.h"]
+cpp split sha256 3fe3a5f25c7738bd5a10958244f54e160c8565378aecdb44a07b78c7c0921f7f
+{
+  "language": "c",
+  "original": {
+    "metadata": {
+      "name": ".llvm_addrsig",
+      "type": 1879002115,
+      "flags": 2147483648,
+      "address": 0,
+      "link": 60,
+      "info": 0,
+      "align": 1,
+      "entsize": 0,
+      "size": 33
+    },
+    "symtab": {
+      "name": ".symtab",
+      "type": 2,
+      "flags": 0,
+      "address": 0,
+      "link": 1,
+      "info": 41,
+      "align": 4,
+      "entsize": 16,
+      "size": 1248
+    },
+    "null_symbol": {
+      "index": 0,
+      "name": "",
+      "value": 0,
+      "size": 0,
+      "info": 0,
+      "other": 0,
+      "section": 0
+    },
+    "null_symbol_raw_hex": "00000000000000000000000000000000",
+    "raw_hex": "292a2b2c2e3031323435363338393a3c3e3f3b404243454446484a494b47414c4d",
+    "entries": [
+      {
+        "index": 41,
+        "uleb": "29",
+        "identity": [
+          "tsl9_record_helpers_provider_bd46",
+          0,
+          10,
+          18,
+          0,
+          ".text.tsl9_record_helpers_provider_bd46",
+          1,
+          6,
+          0,
+          10,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 42,
+        "uleb": "2a",
+        "identity": [
+          "tsl9_record_helpers_provider_bd50",
+          0,
+          10,
+          18,
+          0,
+          ".text.tsl9_record_helpers_provider_bd50",
+          1,
+          6,
+          0,
+          10,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 43,
+        "uleb": "2b",
+        "identity": [
+          "tsl9_record_dispatch_provider_bd64",
+          0,
+          10,
+          18,
+          0,
+          ".text.tsl9_record_dispatch_provider_bd64",
+          1,
+          6,
+          0,
+          10,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 44,
+        "uleb": "2c",
+        "identity": [
+          "tsl9_record_helpers_provider_edf2",
+          0,
+          14,
+          18,
+          0,
+          ".text.tsl9_record_helpers_provider_edf2",
+          1,
+          6,
+          0,
+          14,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 46,
+        "uleb": "2e",
+        "identity": [
+          "tsl9_record_continuations_block_ee00",
+          0,
+          42,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ee00",
+          1,
+          6,
+          0,
+          42,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 48,
+        "uleb": "30",
+        "identity": [
+          "tsl9_record_continuations_block_ee2a",
+          0,
+          6,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ee2a",
+          1,
+          6,
+          0,
+          6,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 49,
+        "uleb": "31",
+        "identity": [
+          "tsl9_record_helpers_provider_ee30",
+          0,
+          12,
+          18,
+          0,
+          ".text.tsl9_record_helpers_provider_ee30",
+          1,
+          6,
+          0,
+          12,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 50,
+        "uleb": "32",
+        "identity": [
+          "tsl9_record_continuations_block_ee3c",
+          0,
+          28,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ee3c",
+          1,
+          6,
+          0,
+          28,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 52,
+        "uleb": "34",
+        "identity": [
+          "tsl9_record_continuations_block_ee58",
+          0,
+          12,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ee58",
+          1,
+          6,
+          0,
+          12,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 53,
+        "uleb": "35",
+        "identity": [
+          "tsl9_record_continuations_block_ee64",
+          0,
+          4,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ee64",
+          1,
+          6,
+          0,
+          4,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 54,
+        "uleb": "36",
+        "identity": [
+          "tsl9_record_continuations_block_ee68",
+          0,
+          22,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ee68",
+          1,
+          6,
+          0,
+          22,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 51,
+        "uleb": "33",
+        "identity": [
+          "tsl9_record_continuations_block_ee7e",
+          0,
+          26,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ee7e",
+          1,
+          6,
+          0,
+          26,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 56,
+        "uleb": "38",
+        "identity": [
+          "tsl9_record_continuations_block_ee98",
+          0,
+          2,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ee98",
+          1,
+          6,
+          0,
+          2,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 57,
+        "uleb": "39",
+        "identity": [
+          "tsl9_record_helpers_provider_ee9a",
+          0,
+          8,
+          18,
+          0,
+          ".text.tsl9_record_helpers_provider_ee9a",
+          1,
+          6,
+          0,
+          8,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 58,
+        "uleb": "3a",
+        "identity": [
+          "tsl9_record_continuations_block_eea2",
+          0,
+          12,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_eea2",
+          1,
+          6,
+          0,
+          12,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 60,
+        "uleb": "3c",
+        "identity": [
+          "tsl9_record_continuations_block_eeae",
+          0,
+          24,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_eeae",
+          1,
+          6,
+          0,
+          24,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 62,
+        "uleb": "3e",
+        "identity": [
+          "tsl9_record_continuations_block_eec6",
+          0,
+          16,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_eec6",
+          1,
+          6,
+          0,
+          16,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 63,
+        "uleb": "3f",
+        "identity": [
+          "tsl9_record_continuations_block_eed6",
+          0,
+          2,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_eed6",
+          1,
+          6,
+          0,
+          2,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 59,
+        "uleb": "3b",
+        "identity": [
+          "tsl9_record_continuations_block_eed8",
+          0,
+          8,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_eed8",
+          1,
+          6,
+          0,
+          8,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 64,
+        "uleb": "40",
+        "identity": [
+          "tsl9_record_helpers_provider_eee0",
+          0,
+          8,
+          18,
+          0,
+          ".text.tsl9_record_helpers_provider_eee0",
+          1,
+          6,
+          0,
+          8,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 66,
+        "uleb": "42",
+        "identity": [
+          "tsl9_record_continuations_block_eee8",
+          0,
+          12,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_eee8",
+          1,
+          6,
+          0,
+          12,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 67,
+        "uleb": "43",
+        "identity": [
+          "tsl9_record_continuations_block_eef4",
+          0,
+          12,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_eef4",
+          1,
+          6,
+          0,
+          12,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 69,
+        "uleb": "45",
+        "identity": [
+          "tsl9_record_continuations_block_ef00",
+          0,
+          4,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ef00",
+          1,
+          6,
+          0,
+          4,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 68,
+        "uleb": "44",
+        "identity": [
+          "tsl9_record_continuations_block_ef04",
+          0,
+          18,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ef04",
+          1,
+          6,
+          0,
+          18,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 70,
+        "uleb": "46",
+        "identity": [
+          "tsl9_record_continuations_block_ef16",
+          0,
+          24,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ef16",
+          1,
+          6,
+          0,
+          24,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 72,
+        "uleb": "48",
+        "identity": [
+          "tsl9_record_continuations_block_ef2e",
+          0,
+          14,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ef2e",
+          1,
+          6,
+          0,
+          14,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 74,
+        "uleb": "4a",
+        "identity": [
+          "tsl9_record_continuations_block_ef3c",
+          0,
+          4,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ef3c",
+          1,
+          6,
+          0,
+          4,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 73,
+        "uleb": "49",
+        "identity": [
+          "tsl9_record_continuations_block_ef40",
+          0,
+          2,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ef40",
+          1,
+          6,
+          0,
+          2,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 75,
+        "uleb": "4b",
+        "identity": [
+          "tsl9_record_continuations_block_ef42",
+          0,
+          20,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ef42",
+          1,
+          6,
+          0,
+          20,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 71,
+        "uleb": "47",
+        "identity": [
+          "tsl9_record_continuations_block_ef56",
+          0,
+          6,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ef56",
+          1,
+          6,
+          0,
+          6,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 65,
+        "uleb": "41",
+        "identity": [
+          "tsl9_record_continuations_block_ef5c",
+          0,
+          4,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ef5c",
+          1,
+          6,
+          0,
+          4,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 76,
+        "uleb": "4c",
+        "identity": [
+          "tsl9_record_continuations_block_ef60",
+          0,
+          12,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ef60",
+          1,
+          6,
+          0,
+          12,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 77,
+        "uleb": "4d",
+        "identity": [
+          "tsl9_record_continuations_provider_ef6c",
+          0,
+          10,
+          18,
+          0,
+          ".text.tsl9_record_continuations_provider_ef6c",
+          1,
+          6,
+          0,
+          10,
+          2,
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "leaf_symbols": [
+      {
+        "symbol": {
+          "index": 41,
+          "name": "tsl9_record_helpers_provider_bd46",
+          "value": 0,
+          "size": 10,
+          "info": 18,
+          "other": 0,
+          "section": 3
+        },
+        "section": ".text.tsl9_record_helpers_provider_bd46",
+        "raw_hex": "170500201305b51c8280"
+      },
+      {
+        "symbol": {
+          "index": 42,
+          "name": "tsl9_record_helpers_provider_bd50",
+          "value": 0,
+          "size": 10,
+          "info": 18,
+          "other": 0,
+          "section": 4
+        },
+        "section": ".text.tsl9_record_helpers_provider_bd50",
+        "raw_hex": "170500201305051c8280"
+      }
+    ]
+  },
+  "split": {
+    "metadata": {
+      "name": ".llvm_addrsig",
+      "type": 1879002115,
+      "flags": 2147483648,
+      "address": 0,
+      "link": 58,
+      "info": 0,
+      "align": 1,
+      "entsize": 0,
+      "size": 31
+    },
+    "symtab": {
+      "name": ".symtab",
+      "type": 2,
+      "flags": 0,
+      "address": 0,
+      "link": 1,
+      "info": 39,
+      "align": 4,
+      "entsize": 16,
+      "size": 1216
+    },
+    "null_symbol": {
+      "index": 0,
+      "name": "",
+      "value": 0,
+      "size": 0,
+      "info": 0,
+      "other": 0,
+      "section": 0
+    },
+    "null_symbol_raw_hex": "00000000000000000000000000000000",
+    "raw_hex": "27282a2c2d2e3032332f353637393b3c383d3f4042414345474648443e4a4b",
+    "entries": [
+      {
+        "index": 39,
+        "uleb": "27",
+        "identity": [
+          "tsl9_record_dispatch_provider_bd64",
+          0,
+          10,
+          18,
+          0,
+          ".text.tsl9_record_dispatch_provider_bd64",
+          1,
+          6,
+          0,
+          10,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 40,
+        "uleb": "28",
+        "identity": [
+          "tsl9_record_helpers_provider_edf2",
+          0,
+          14,
+          18,
+          0,
+          ".text.tsl9_record_helpers_provider_edf2",
+          1,
+          6,
+          0,
+          14,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 42,
+        "uleb": "2a",
+        "identity": [
+          "tsl9_record_continuations_block_ee00",
+          0,
+          42,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ee00",
+          1,
+          6,
+          0,
+          42,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 44,
+        "uleb": "2c",
+        "identity": [
+          "tsl9_record_continuations_block_ee2a",
+          0,
+          6,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ee2a",
+          1,
+          6,
+          0,
+          6,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 45,
+        "uleb": "2d",
+        "identity": [
+          "tsl9_record_helpers_provider_ee30",
+          0,
+          12,
+          18,
+          0,
+          ".text.tsl9_record_helpers_provider_ee30",
+          1,
+          6,
+          0,
+          12,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 46,
+        "uleb": "2e",
+        "identity": [
+          "tsl9_record_continuations_block_ee3c",
+          0,
+          28,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ee3c",
+          1,
+          6,
+          0,
+          28,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 48,
+        "uleb": "30",
+        "identity": [
+          "tsl9_record_continuations_block_ee58",
+          0,
+          12,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ee58",
+          1,
+          6,
+          0,
+          12,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 50,
+        "uleb": "32",
+        "identity": [
+          "tsl9_record_continuations_block_ee64",
+          0,
+          4,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ee64",
+          1,
+          6,
+          0,
+          4,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 51,
+        "uleb": "33",
+        "identity": [
+          "tsl9_record_continuations_block_ee68",
+          0,
+          22,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ee68",
+          1,
+          6,
+          0,
+          22,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 47,
+        "uleb": "2f",
+        "identity": [
+          "tsl9_record_continuations_block_ee7e",
+          0,
+          26,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ee7e",
+          1,
+          6,
+          0,
+          26,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 53,
+        "uleb": "35",
+        "identity": [
+          "tsl9_record_continuations_block_ee98",
+          0,
+          2,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ee98",
+          1,
+          6,
+          0,
+          2,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 54,
+        "uleb": "36",
+        "identity": [
+          "tsl9_record_helpers_provider_ee9a",
+          0,
+          8,
+          18,
+          0,
+          ".text.tsl9_record_helpers_provider_ee9a",
+          1,
+          6,
+          0,
+          8,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 55,
+        "uleb": "37",
+        "identity": [
+          "tsl9_record_continuations_block_eea2",
+          0,
+          12,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_eea2",
+          1,
+          6,
+          0,
+          12,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 57,
+        "uleb": "39",
+        "identity": [
+          "tsl9_record_continuations_block_eeae",
+          0,
+          24,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_eeae",
+          1,
+          6,
+          0,
+          24,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 59,
+        "uleb": "3b",
+        "identity": [
+          "tsl9_record_continuations_block_eec6",
+          0,
+          16,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_eec6",
+          1,
+          6,
+          0,
+          16,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 60,
+        "uleb": "3c",
+        "identity": [
+          "tsl9_record_continuations_block_eed6",
+          0,
+          2,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_eed6",
+          1,
+          6,
+          0,
+          2,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 56,
+        "uleb": "38",
+        "identity": [
+          "tsl9_record_continuations_block_eed8",
+          0,
+          8,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_eed8",
+          1,
+          6,
+          0,
+          8,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 61,
+        "uleb": "3d",
+        "identity": [
+          "tsl9_record_helpers_provider_eee0",
+          0,
+          8,
+          18,
+          0,
+          ".text.tsl9_record_helpers_provider_eee0",
+          1,
+          6,
+          0,
+          8,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 63,
+        "uleb": "3f",
+        "identity": [
+          "tsl9_record_continuations_block_eee8",
+          0,
+          12,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_eee8",
+          1,
+          6,
+          0,
+          12,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 64,
+        "uleb": "40",
+        "identity": [
+          "tsl9_record_continuations_block_eef4",
+          0,
+          12,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_eef4",
+          1,
+          6,
+          0,
+          12,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 66,
+        "uleb": "42",
+        "identity": [
+          "tsl9_record_continuations_block_ef00",
+          0,
+          4,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ef00",
+          1,
+          6,
+          0,
+          4,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 65,
+        "uleb": "41",
+        "identity": [
+          "tsl9_record_continuations_block_ef04",
+          0,
+          18,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ef04",
+          1,
+          6,
+          0,
+          18,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 67,
+        "uleb": "43",
+        "identity": [
+          "tsl9_record_continuations_block_ef16",
+          0,
+          24,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ef16",
+          1,
+          6,
+          0,
+          24,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 69,
+        "uleb": "45",
+        "identity": [
+          "tsl9_record_continuations_block_ef2e",
+          0,
+          14,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ef2e",
+          1,
+          6,
+          0,
+          14,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 71,
+        "uleb": "47",
+        "identity": [
+          "tsl9_record_continuations_block_ef3c",
+          0,
+          4,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ef3c",
+          1,
+          6,
+          0,
+          4,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 70,
+        "uleb": "46",
+        "identity": [
+          "tsl9_record_continuations_block_ef40",
+          0,
+          2,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ef40",
+          1,
+          6,
+          0,
+          2,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 72,
+        "uleb": "48",
+        "identity": [
+          "tsl9_record_continuations_block_ef42",
+          0,
+          20,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ef42",
+          1,
+          6,
+          0,
+          20,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 68,
+        "uleb": "44",
+        "identity": [
+          "tsl9_record_continuations_block_ef56",
+          0,
+          6,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ef56",
+          1,
+          6,
+          0,
+          6,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 62,
+        "uleb": "3e",
+        "identity": [
+          "tsl9_record_continuations_block_ef5c",
+          0,
+          4,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ef5c",
+          1,
+          6,
+          0,
+          4,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 74,
+        "uleb": "4a",
+        "identity": [
+          "tsl9_record_continuations_block_ef60",
+          0,
+          12,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ef60",
+          1,
+          6,
+          0,
+          12,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 75,
+        "uleb": "4b",
+        "identity": [
+          "tsl9_record_continuations_provider_ef6c",
+          0,
+          10,
+          18,
+          0,
+          ".text.tsl9_record_continuations_provider_ef6c",
+          1,
+          6,
+          0,
+          10,
+          2,
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "leaf_symbols": [
+      {
+        "symbol": {
+          "index": 73,
+          "name": "tsl9_record_helpers_provider_bd46",
+          "value": 0,
+          "size": 0,
+          "info": 16,
+          "other": 0,
+          "section": 0
+        },
+        "section": "UND",
+        "raw_hex": null
+      },
+      {
+        "symbol": {
+          "index": 49,
+          "name": "tsl9_record_helpers_provider_bd50",
+          "value": 0,
+          "size": 0,
+          "info": 16,
+          "other": 0,
+          "section": 0
+        },
+        "section": "UND",
+        "raw_hex": null
+      }
+    ]
+  }
+}
+{
+  "language": "cpp",
+  "original": {
+    "metadata": {
+      "name": ".llvm_addrsig",
+      "type": 1879002115,
+      "flags": 2147483648,
+      "address": 0,
+      "link": 60,
+      "info": 0,
+      "align": 1,
+      "entsize": 0,
+      "size": 33
+    },
+    "symtab": {
+      "name": ".symtab",
+      "type": 2,
+      "flags": 0,
+      "address": 0,
+      "link": 1,
+      "info": 41,
+      "align": 4,
+      "entsize": 16,
+      "size": 1248
+    },
+    "null_symbol": {
+      "index": 0,
+      "name": "",
+      "value": 0,
+      "size": 0,
+      "info": 0,
+      "other": 0,
+      "section": 0
+    },
+    "null_symbol_raw_hex": "00000000000000000000000000000000",
+    "raw_hex": "292a2b2c2e3031323435363338393a3c3e3f3b404243454446484a494b47414c4d",
+    "entries": [
+      {
+        "index": 41,
+        "uleb": "29",
+        "identity": [
+          "tsl9_record_helpers_provider_bd46",
+          0,
+          10,
+          18,
+          0,
+          ".text.tsl9_record_helpers_provider_bd46",
+          1,
+          6,
+          0,
+          10,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 42,
+        "uleb": "2a",
+        "identity": [
+          "tsl9_record_helpers_provider_bd50",
+          0,
+          10,
+          18,
+          0,
+          ".text.tsl9_record_helpers_provider_bd50",
+          1,
+          6,
+          0,
+          10,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 43,
+        "uleb": "2b",
+        "identity": [
+          "tsl9_record_dispatch_provider_bd64",
+          0,
+          10,
+          18,
+          0,
+          ".text.tsl9_record_dispatch_provider_bd64",
+          1,
+          6,
+          0,
+          10,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 44,
+        "uleb": "2c",
+        "identity": [
+          "tsl9_record_helpers_provider_edf2",
+          0,
+          14,
+          18,
+          0,
+          ".text.tsl9_record_helpers_provider_edf2",
+          1,
+          6,
+          0,
+          14,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 46,
+        "uleb": "2e",
+        "identity": [
+          "tsl9_record_continuations_block_ee00",
+          0,
+          42,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ee00",
+          1,
+          6,
+          0,
+          42,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 48,
+        "uleb": "30",
+        "identity": [
+          "tsl9_record_continuations_block_ee2a",
+          0,
+          6,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ee2a",
+          1,
+          6,
+          0,
+          6,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 49,
+        "uleb": "31",
+        "identity": [
+          "tsl9_record_helpers_provider_ee30",
+          0,
+          12,
+          18,
+          0,
+          ".text.tsl9_record_helpers_provider_ee30",
+          1,
+          6,
+          0,
+          12,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 50,
+        "uleb": "32",
+        "identity": [
+          "tsl9_record_continuations_block_ee3c",
+          0,
+          28,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ee3c",
+          1,
+          6,
+          0,
+          28,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 52,
+        "uleb": "34",
+        "identity": [
+          "tsl9_record_continuations_block_ee58",
+          0,
+          12,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ee58",
+          1,
+          6,
+          0,
+          12,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 53,
+        "uleb": "35",
+        "identity": [
+          "tsl9_record_continuations_block_ee64",
+          0,
+          4,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ee64",
+          1,
+          6,
+          0,
+          4,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 54,
+        "uleb": "36",
+        "identity": [
+          "tsl9_record_continuations_block_ee68",
+          0,
+          22,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ee68",
+          1,
+          6,
+          0,
+          22,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 51,
+        "uleb": "33",
+        "identity": [
+          "tsl9_record_continuations_block_ee7e",
+          0,
+          26,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ee7e",
+          1,
+          6,
+          0,
+          26,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 56,
+        "uleb": "38",
+        "identity": [
+          "tsl9_record_continuations_block_ee98",
+          0,
+          2,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ee98",
+          1,
+          6,
+          0,
+          2,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 57,
+        "uleb": "39",
+        "identity": [
+          "tsl9_record_helpers_provider_ee9a",
+          0,
+          8,
+          18,
+          0,
+          ".text.tsl9_record_helpers_provider_ee9a",
+          1,
+          6,
+          0,
+          8,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 58,
+        "uleb": "3a",
+        "identity": [
+          "tsl9_record_continuations_block_eea2",
+          0,
+          12,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_eea2",
+          1,
+          6,
+          0,
+          12,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 60,
+        "uleb": "3c",
+        "identity": [
+          "tsl9_record_continuations_block_eeae",
+          0,
+          24,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_eeae",
+          1,
+          6,
+          0,
+          24,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 62,
+        "uleb": "3e",
+        "identity": [
+          "tsl9_record_continuations_block_eec6",
+          0,
+          16,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_eec6",
+          1,
+          6,
+          0,
+          16,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 63,
+        "uleb": "3f",
+        "identity": [
+          "tsl9_record_continuations_block_eed6",
+          0,
+          2,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_eed6",
+          1,
+          6,
+          0,
+          2,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 59,
+        "uleb": "3b",
+        "identity": [
+          "tsl9_record_continuations_block_eed8",
+          0,
+          8,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_eed8",
+          1,
+          6,
+          0,
+          8,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 64,
+        "uleb": "40",
+        "identity": [
+          "tsl9_record_helpers_provider_eee0",
+          0,
+          8,
+          18,
+          0,
+          ".text.tsl9_record_helpers_provider_eee0",
+          1,
+          6,
+          0,
+          8,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 66,
+        "uleb": "42",
+        "identity": [
+          "tsl9_record_continuations_block_eee8",
+          0,
+          12,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_eee8",
+          1,
+          6,
+          0,
+          12,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 67,
+        "uleb": "43",
+        "identity": [
+          "tsl9_record_continuations_block_eef4",
+          0,
+          12,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_eef4",
+          1,
+          6,
+          0,
+          12,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 69,
+        "uleb": "45",
+        "identity": [
+          "tsl9_record_continuations_block_ef00",
+          0,
+          4,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ef00",
+          1,
+          6,
+          0,
+          4,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 68,
+        "uleb": "44",
+        "identity": [
+          "tsl9_record_continuations_block_ef04",
+          0,
+          18,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ef04",
+          1,
+          6,
+          0,
+          18,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 70,
+        "uleb": "46",
+        "identity": [
+          "tsl9_record_continuations_block_ef16",
+          0,
+          24,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ef16",
+          1,
+          6,
+          0,
+          24,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 72,
+        "uleb": "48",
+        "identity": [
+          "tsl9_record_continuations_block_ef2e",
+          0,
+          14,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ef2e",
+          1,
+          6,
+          0,
+          14,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 74,
+        "uleb": "4a",
+        "identity": [
+          "tsl9_record_continuations_block_ef3c",
+          0,
+          4,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ef3c",
+          1,
+          6,
+          0,
+          4,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 73,
+        "uleb": "49",
+        "identity": [
+          "tsl9_record_continuations_block_ef40",
+          0,
+          2,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ef40",
+          1,
+          6,
+          0,
+          2,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 75,
+        "uleb": "4b",
+        "identity": [
+          "tsl9_record_continuations_block_ef42",
+          0,
+          20,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ef42",
+          1,
+          6,
+          0,
+          20,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 71,
+        "uleb": "47",
+        "identity": [
+          "tsl9_record_continuations_block_ef56",
+          0,
+          6,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ef56",
+          1,
+          6,
+          0,
+          6,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 65,
+        "uleb": "41",
+        "identity": [
+          "tsl9_record_continuations_block_ef5c",
+          0,
+          4,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ef5c",
+          1,
+          6,
+          0,
+          4,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 76,
+        "uleb": "4c",
+        "identity": [
+          "tsl9_record_continuations_block_ef60",
+          0,
+          12,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ef60",
+          1,
+          6,
+          0,
+          12,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 77,
+        "uleb": "4d",
+        "identity": [
+          "tsl9_record_continuations_provider_ef6c",
+          0,
+          10,
+          18,
+          0,
+          ".text.tsl9_record_continuations_provider_ef6c",
+          1,
+          6,
+          0,
+          10,
+          2,
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "leaf_symbols": [
+      {
+        "symbol": {
+          "index": 41,
+          "name": "tsl9_record_helpers_provider_bd46",
+          "value": 0,
+          "size": 10,
+          "info": 18,
+          "other": 0,
+          "section": 3
+        },
+        "section": ".text.tsl9_record_helpers_provider_bd46",
+        "raw_hex": "170500201305b51c8280"
+      },
+      {
+        "symbol": {
+          "index": 42,
+          "name": "tsl9_record_helpers_provider_bd50",
+          "value": 0,
+          "size": 10,
+          "info": 18,
+          "other": 0,
+          "section": 4
+        },
+        "section": ".text.tsl9_record_helpers_provider_bd50",
+        "raw_hex": "170500201305051c8280"
+      }
+    ]
+  },
+  "split": {
+    "metadata": {
+      "name": ".llvm_addrsig",
+      "type": 1879002115,
+      "flags": 2147483648,
+      "address": 0,
+      "link": 58,
+      "info": 0,
+      "align": 1,
+      "entsize": 0,
+      "size": 31
+    },
+    "symtab": {
+      "name": ".symtab",
+      "type": 2,
+      "flags": 0,
+      "address": 0,
+      "link": 1,
+      "info": 39,
+      "align": 4,
+      "entsize": 16,
+      "size": 1216
+    },
+    "null_symbol": {
+      "index": 0,
+      "name": "",
+      "value": 0,
+      "size": 0,
+      "info": 0,
+      "other": 0,
+      "section": 0
+    },
+    "null_symbol_raw_hex": "00000000000000000000000000000000",
+    "raw_hex": "27282a2c2d2e3032332f353637393b3c383d3f4042414345474648443e4a4b",
+    "entries": [
+      {
+        "index": 39,
+        "uleb": "27",
+        "identity": [
+          "tsl9_record_dispatch_provider_bd64",
+          0,
+          10,
+          18,
+          0,
+          ".text.tsl9_record_dispatch_provider_bd64",
+          1,
+          6,
+          0,
+          10,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 40,
+        "uleb": "28",
+        "identity": [
+          "tsl9_record_helpers_provider_edf2",
+          0,
+          14,
+          18,
+          0,
+          ".text.tsl9_record_helpers_provider_edf2",
+          1,
+          6,
+          0,
+          14,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 42,
+        "uleb": "2a",
+        "identity": [
+          "tsl9_record_continuations_block_ee00",
+          0,
+          42,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ee00",
+          1,
+          6,
+          0,
+          42,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 44,
+        "uleb": "2c",
+        "identity": [
+          "tsl9_record_continuations_block_ee2a",
+          0,
+          6,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ee2a",
+          1,
+          6,
+          0,
+          6,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 45,
+        "uleb": "2d",
+        "identity": [
+          "tsl9_record_helpers_provider_ee30",
+          0,
+          12,
+          18,
+          0,
+          ".text.tsl9_record_helpers_provider_ee30",
+          1,
+          6,
+          0,
+          12,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 46,
+        "uleb": "2e",
+        "identity": [
+          "tsl9_record_continuations_block_ee3c",
+          0,
+          28,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ee3c",
+          1,
+          6,
+          0,
+          28,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 48,
+        "uleb": "30",
+        "identity": [
+          "tsl9_record_continuations_block_ee58",
+          0,
+          12,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ee58",
+          1,
+          6,
+          0,
+          12,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 50,
+        "uleb": "32",
+        "identity": [
+          "tsl9_record_continuations_block_ee64",
+          0,
+          4,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ee64",
+          1,
+          6,
+          0,
+          4,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 51,
+        "uleb": "33",
+        "identity": [
+          "tsl9_record_continuations_block_ee68",
+          0,
+          22,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ee68",
+          1,
+          6,
+          0,
+          22,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 47,
+        "uleb": "2f",
+        "identity": [
+          "tsl9_record_continuations_block_ee7e",
+          0,
+          26,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ee7e",
+          1,
+          6,
+          0,
+          26,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 53,
+        "uleb": "35",
+        "identity": [
+          "tsl9_record_continuations_block_ee98",
+          0,
+          2,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ee98",
+          1,
+          6,
+          0,
+          2,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 54,
+        "uleb": "36",
+        "identity": [
+          "tsl9_record_helpers_provider_ee9a",
+          0,
+          8,
+          18,
+          0,
+          ".text.tsl9_record_helpers_provider_ee9a",
+          1,
+          6,
+          0,
+          8,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 55,
+        "uleb": "37",
+        "identity": [
+          "tsl9_record_continuations_block_eea2",
+          0,
+          12,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_eea2",
+          1,
+          6,
+          0,
+          12,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 57,
+        "uleb": "39",
+        "identity": [
+          "tsl9_record_continuations_block_eeae",
+          0,
+          24,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_eeae",
+          1,
+          6,
+          0,
+          24,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 59,
+        "uleb": "3b",
+        "identity": [
+          "tsl9_record_continuations_block_eec6",
+          0,
+          16,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_eec6",
+          1,
+          6,
+          0,
+          16,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 60,
+        "uleb": "3c",
+        "identity": [
+          "tsl9_record_continuations_block_eed6",
+          0,
+          2,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_eed6",
+          1,
+          6,
+          0,
+          2,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 56,
+        "uleb": "38",
+        "identity": [
+          "tsl9_record_continuations_block_eed8",
+          0,
+          8,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_eed8",
+          1,
+          6,
+          0,
+          8,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 61,
+        "uleb": "3d",
+        "identity": [
+          "tsl9_record_helpers_provider_eee0",
+          0,
+          8,
+          18,
+          0,
+          ".text.tsl9_record_helpers_provider_eee0",
+          1,
+          6,
+          0,
+          8,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 63,
+        "uleb": "3f",
+        "identity": [
+          "tsl9_record_continuations_block_eee8",
+          0,
+          12,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_eee8",
+          1,
+          6,
+          0,
+          12,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 64,
+        "uleb": "40",
+        "identity": [
+          "tsl9_record_continuations_block_eef4",
+          0,
+          12,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_eef4",
+          1,
+          6,
+          0,
+          12,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 66,
+        "uleb": "42",
+        "identity": [
+          "tsl9_record_continuations_block_ef00",
+          0,
+          4,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ef00",
+          1,
+          6,
+          0,
+          4,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 65,
+        "uleb": "41",
+        "identity": [
+          "tsl9_record_continuations_block_ef04",
+          0,
+          18,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ef04",
+          1,
+          6,
+          0,
+          18,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 67,
+        "uleb": "43",
+        "identity": [
+          "tsl9_record_continuations_block_ef16",
+          0,
+          24,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ef16",
+          1,
+          6,
+          0,
+          24,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 69,
+        "uleb": "45",
+        "identity": [
+          "tsl9_record_continuations_block_ef2e",
+          0,
+          14,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ef2e",
+          1,
+          6,
+          0,
+          14,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 71,
+        "uleb": "47",
+        "identity": [
+          "tsl9_record_continuations_block_ef3c",
+          0,
+          4,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ef3c",
+          1,
+          6,
+          0,
+          4,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 70,
+        "uleb": "46",
+        "identity": [
+          "tsl9_record_continuations_block_ef40",
+          0,
+          2,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ef40",
+          1,
+          6,
+          0,
+          2,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 72,
+        "uleb": "48",
+        "identity": [
+          "tsl9_record_continuations_block_ef42",
+          0,
+          20,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ef42",
+          1,
+          6,
+          0,
+          20,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 68,
+        "uleb": "44",
+        "identity": [
+          "tsl9_record_continuations_block_ef56",
+          0,
+          6,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ef56",
+          1,
+          6,
+          0,
+          6,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 62,
+        "uleb": "3e",
+        "identity": [
+          "tsl9_record_continuations_block_ef5c",
+          0,
+          4,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ef5c",
+          1,
+          6,
+          0,
+          4,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 74,
+        "uleb": "4a",
+        "identity": [
+          "tsl9_record_continuations_block_ef60",
+          0,
+          12,
+          18,
+          0,
+          ".text.tsl9_record_continuations_block_ef60",
+          1,
+          6,
+          0,
+          12,
+          2,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "index": 75,
+        "uleb": "4b",
+        "identity": [
+          "tsl9_record_continuations_provider_ef6c",
+          0,
+          10,
+          18,
+          0,
+          ".text.tsl9_record_continuations_provider_ef6c",
+          1,
+          6,
+          0,
+          10,
+          2,
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "leaf_symbols": [
+      {
+        "symbol": {
+          "index": 73,
+          "name": "tsl9_record_helpers_provider_bd46",
+          "value": 0,
+          "size": 0,
+          "info": 16,
+          "other": 0,
+          "section": 0
+        },
+        "section": "UND",
+        "raw_hex": null
+      },
+      {
+        "symbol": {
+          "index": 49,
+          "name": "tsl9_record_helpers_provider_bd50",
+          "value": 0,
+          "size": 0,
+          "info": 16,
+          "other": 0,
+          "section": 0
+        },
+        "section": "UND",
+        "raw_hex": null
+      }
+    ]
+  }
+}
+PASS: bounded direct addrsig observation, not ABI or linker equivalence

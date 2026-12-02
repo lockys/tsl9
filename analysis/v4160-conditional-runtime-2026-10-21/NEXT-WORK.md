@@ -1,0 +1,7 @@
+# Remaining evidence toward original-hardware firmware
+
+1. Trace the conditional record consumers and resident call sites in the retained original bytes to establish which fragments participate in persistent settings, message handling and the actual update route. A pointer passed to an unknown resident does not prove an invocation ABI or OTA reachability.
+2. Recover the meaning and locally provable extents of all 17 literal consumers, especially the eight unresolved new addresses and 1A638's unmasked first counter. Do not replace unknown callee widths with nearby length arguments or NUL guesses; retain true UND when no bound is established.
+3. Connect the observed Flash primitives to concrete caller state and error propagation. Distinguish unconditional wrapper return zero, polling termination assumptions, interrupt exclusion, address/page geometry and actual hardware success.
+4. Prove boot, ROM slots, stack/RAM lifetimes, GP initialization, interrupt entry/return conventions and hardware identity from supplied evidence. Existing WCH-family SDK matches do not prove the complete MCU SKU or board composition. Physical markings are currently unavailable; do not repeatedly ask the user to read them.
+5. Only after original hardware execution and update acceptance requirements are proved may a usable OTA image be claimed. Current partials and ADDRESS-WITNESS-ONLY ELFs are static storage/layout evidence, not firmware. Continue offline within the existing safety constraints; no invented stubs, aliases, hole fill, cross-version bodies or physical writes.

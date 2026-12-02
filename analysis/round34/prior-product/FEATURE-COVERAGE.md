@@ -1,0 +1,52 @@
+# 目前已重建功能：第三十三輪
+
+R33 新增原生 RV32 向量資料區與 JAL 映像入口 C/C++，將觀察到的 82-word 區塊接到實際 reset／BB／LLE、52 個相同自迴圈與一個 MRET。5 種未移植的真實 IRQ 保持 undefined，未填空函式。表尾 12 個零值尚無硬體保留槽證據。[向量程式](experiments/tsl9-contract-model/src/target_vectors.c)、[R33 報告](analysis/round33/README.md)。
+
+C／C++ 四物件 ET_REL 為 13,916／14,036B，8 個公開定義、12 個未解析符號及 84 個重定位；53 個預設本體、既有 13 個函式均有靜態核對。尚無最終 linked image 或可刷寫 BIN；原機 IRQ／ROM／配置與 OTA 待證。下方為保留的歷史盤點，不能加總成原 BIN 覆蓋率。
+
+R32新增原生BLE BB／LLE IRQ入口C/C++，完整12B／134B與固定Runtime逐byte相同；29個保存／恢復槽、128B frame、RAM dispatch及mret有直接指令證據。[IRQ C](experiments/tsl9-contract-model/src/target_irq.c)、[R32報告](analysis/round32/README.md)。未執行任何IRQ；canonical首條LLE邊界偏差有明示fresh resync，未修改共用輸入。
+
+單IRQ ET_REL兩語言均1256B、2exports／0UND／reloc；三物件platform4288／4408B、6defined exports／8個同前layout UND／21relocs。RAM指標有效性、physical IRQ／ROM、完整vector／memory／stack／功能與OTA仍待證，沒有可燒錄BIN。下方保留R31及先前歷史盤點，不能加總為原BIN覆蓋率。
+
+R31新增真正RV32 reset及完整93條時鐘初始化C/C++：先gp/sp、資料搬移與清零、CSR、volatile MMIO C後端、原暫存器效果的48B裸函式shim及ROM handoff。reset+clock ET_REL仍有8個明確layout symbols未定義，沒有補dummy連成假韌體。[時鐘C](experiments/tsl9-contract-model/src/startup_clock.c)、[reset C](experiments/tsl9-contract-model/src/target_reset.c)、[本輪報告](analysis/round31/README.md)。
+
+本輪staging時鐘+GATT整合C／C++各8組458 checks全過；目的目錄另有實測收據。無linked image或可燒錄BIN，physical ROM、IRQ／stack、整體原板啟動與OTA仍未驗證。下方保留R30與R29歷史盤點，不能把歷史數字加總成原BIN覆蓋率。
+
+R30 新增完整 0x8B2E GATT 接收回呼 C/C++ 與 portable GATT 註冊 binding。已接入口 gates、CCCD 原參數轉交、共用 DA81B0 時鐘、逾時、分段封包、0／1040 長度邊界、校驗及中止前效果。命令分派 0x13E6A 仍需 provider；未重建或繞過其驗證。[接收程式](experiments/tsl9-contract-model/src/gatt_parser.c)、[整合程式](experiments/tsl9-contract-model/src/gatt_runtime.c)、[R30 報告](analysis/round30/README.md)。
+
+本輪 staging C／C++ 各 32 組、2,031 checks 全過；九物件 RV32 ET_REL 為 34,000／36,856 bytes、38 exports、102 defined relocations。portable table/context、來源 alias 與部分效果有合成測試；原 ROM ABI、啟動、IRQ、最終連結、原機及藍牙 OTA 均未通過，尚無可燒錄 BIN。下方為保留的 R29 功能盤點及其歷史測試數字。
+
+核對日期：2026-10-18。程式目錄：`C:\Users\locky\Documents\projects\re-tsl9`。
+
+**目前交付是可在電腦編譯／測試的 C11／C++17 離線行為模型，尚非可燒錄韌體，也沒有任何功能經實體車輛驗證。**「已建模」表示指定程式範圍及其外部合約已重建，不能直接視為整項產品功能完成。
+
+## 已有程式的範圍
+
+| 功能 | 已重建內容 | 尚缺／限制 | 程式證據 |
+| --- | --- | --- | --- |
+| 藍牙韌體更新流程（OTA） | BOOT／Runtime 的握手、更新狀態、分頁資料處理、讀回比對、重試、metadata及完成後的重啟／跳轉請求 | 以本機資料與provider驗證，沒有實際BLE更新或刷寫；不是完整晶片啟動鏈 | [model.c](experiments/tsl9-contract-model/src/model.c)、[tsl9_contract.h](experiments/tsl9-contract-model/src/tsl9_contract.h) |
+| BLE／UART通訊解析、Runtime queue與consumer（R28） | 封包邊界、長度、checksum、逾時重置；BOOT UART模型；R28新增Runtime8CFA／87C4完整原生本體及RTB分塊提交 | ROM／radio／IRQ仍需provider，未實際無線／串列埠傳送；Runtime不能直接套BOOT UART流程 | [model.c](experiments/tsl9-contract-model/src/model.c)、[boot_ram.c](experiments/tsl9-contract-model/src/boot_ram.c)、[ble_transport.c](experiments/tsl9-contract-model/src/ble_transport.c) |
+| App命令、狀態回報與BLE生命週期（R29） | 28種一般BLE命令的入口／gate／分派；選定報告；R29原生state／parameter callback、App註冊表與portable role binding | 原ROM callback ABI／完整init／GATT binding未證；部分命令helper未移植，有入口不等於完整功能 | [general_ble.c](experiments/tsl9-contract-model/src/general_ble.c)、[general_deep.c](experiments/tsl9-contract-model/src/general_deep.c)、[general_reports.c](experiments/tsl9-contract-model/src/general_reports.c) |
+| 免打擾、提示與mode0回報控制（R28） | 原五個核心、模式producer、查詢、15槽取消，加9432／13B5C等8入口為共用freestanding C；共32個辨識入口 | R28已加入原生13160／8CFA／87C4與直接C鏈；實體ROM／MMIO／排程／radio仍需backend；必要CAN consumer／設定事件、板級執行層未全部移植，無實體功能驗證 | [dnd_actions.c](experiments/tsl9-contract-model/src/dnd_actions.c)、[adapter](experiments/tsl9-contract-model/src/general_helpers.c)、[R26報告](analysis/round26/README.md) |
+| 車門相關邏輯（部分） | 請求狀態、部分速度gate、長按／延遲的底層計時邏輯、24種門控制frame欄位處理 | 尚未完成所有按鍵／App入口到車門動作的整條鏈；沒有門馬達或開關成功證據 | [feature.c](experiments/tsl9-contract-model/src/feature.c)、[feature.h](experiments/tsl9-contract-model/src/feature.h) |
+| 霧燈相關邏輯（部分） | 指定持續／閃爍狀態、one-shot優先順序、callback重新排程／取消、CAN欄位改寫 | 非完整車燈功能；部分setter回饋／通知及外部依賴未閉合 | [feature.c](experiments/tsl9-contract-model/src/feature.c) |
+| 檔位請求相關邏輯（部分） | 指定請求狀態、0x229／0x678 frame改寫、counter、checksum、次數預算及部分gate | 不是完整換檔功能，沒有實際檔位變化或車端ACK驗證 | [feature.c](experiments/tsl9-contract-model/src/feature.c) |
+| CAN接收／快取／選定observer | queue、debug、19個cache索引；332／3B3／679處理，以及3E9的checksum／counter清零／排程前綴 | Mode1共57個selector leaf：13個移植至既定primitive邊界、5個只有前綴、39個只有選擇器。多數已移植leaf是快取處理，不能算成13項車輛功能 | [can_receive.c](experiments/tsl9-contract-model/src/can_receive.c)、[round19-summary.json](evidence/round19-summary.json) |
+| SPI／內建CAN傳送路徑（選定範圍） | 指定route、queue、filter清理、SPI／MMIO欄位與控制流 | 缺少必要硬體provider時停止；不能宣稱實體已發送或收到ACK | [spi_can.c](experiments/tsl9-contract-model/src/spi_can.c) |
+| Flash操作邏輯 | 選定BOOT／Runtime頁寫入wrapper與解鎖、erase、program、busy／lock、CSR順序 | 硬體I/O仍是合約／provider；未實際寫Flash，未證明掉電或持久性行為 | [flash_page.c](experiments/tsl9-contract-model/src/flash_page.c) |
+| 共用RAM、排程與部分回呼 | 共用SRAM、15槽排程、替換／取消、部分啟動與OTA回呼；候選ROM的配置／訊息／計時器及部分kernel行為 | 候選ROM不等於實體resident ROM；未移植callback仍停止，完整任務系統尚未完成 | [ram_bridge.c](experiments/tsl9-contract-model/src/ram_bridge.c)、[feature.c](experiments/tsl9-contract-model/src/feature.c)、[rom_candidate.c](experiments/tsl9-contract-model/src/rom_candidate.c)、[rom_kernel.c](experiments/tsl9-contract-model/src/rom_kernel.c) |
+
+## 仍不能算已完成的功能
+
+- **完整免打擾：** R28已加入A0／queue／完整事件本體與直接C鏈，五物件RV32部分連結通過；仍缺實體ROM、callback binding、必要設定事件及板級執行層，不能視為完整原機功能。
+- **完整AP輔助／自動恢復、所有BB按鍵動作及其他車身功能：** 部分已有靜態分析或零散底層邏輯，尚不能當作整項功能可用；須逐項確認入口、核心、CAN輸出及依賴。
+- **完整3E9處理：** checksum通過後的AD16／FA58，以及1063C排程callback尚未閉合。
+- **完整可燒錄韌體與硬體適配：** rootloader、所有ROM／外設、實際MCU／BOM／PCB仍有缺口。
+
+## 驗證到哪一層
+
+第十九輪收據記錄在此目錄執行30次新host程式：每種語言14個parent／integration suite、108組12,476項檢查；另有CAN接收unit各25組2,674項，均0失敗。獨立reviewer各8組2,512項通過。這些數字不是原始BIN覆蓋率，也不是原韌體或硬體測試。
+
+R29主代理執行5項host suite，C11／C++17各23組／1,633 checks通過；BL與七物件部分連結通過ELF解析。[R29](analysis/round29/README.md)區分portable C callback與原ROM未知ABI。其他歷史suite未全部重跑；目的目錄的實測範圍見[verification-local.json](verification-local.json)。
+
+全程維持離線，不呼叫第三方API、不執行或模擬原始BIN、不連接BLE／CAN硬體、不刷寫。

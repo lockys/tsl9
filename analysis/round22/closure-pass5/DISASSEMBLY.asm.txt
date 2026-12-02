@@ -1,0 +1,102 @@
+; R22 configured-action/reset dependency intervals; original target never executed.
+
+; 00009f26 [00009f26,00009f3e) dense_direct_CFG_interval
+00009f26  6147      li a4, 24
+00009f28  83c7510b  lbu a5, 181(gp)
+00009f2c  6374a700  bleu a0, a4, 0x9f34
+00009f30  91e7      bnez a5, 0x9f3c
+00009f32  45bf      j 0x9ee2
+00009f34  81c7      beqz a5, 0x9f3c
+00009f36  fd17      addi a5, a5, -1
+00009f38  a38af10a  sb a5, 181(gp)
+00009f3c  8280      ret
+
+; 0000eb8a [0000eb8a,0000ebbc) dense_direct_CFG_interval
+0000eb8a  03570500  lhu a4, 0(a0)
+0000eb8e  03462500  lbu a2, 2(a0)
+0000eb92  93578700  srli a5, a4, 0x8
+0000eb96  ba97      add a5, a5, a4
+0000eb98  93f7f70f  andi a5, a5, 255
+0000eb9c  0147      li a4, 0
+0000eb9e  0507      addi a4, a4, 1
+0000eba0  9376f70f  andi a3, a4, 255
+0000eba4  63e4c600  bltu a3, a2, 0xebac
+0000eba8  3e85      mv a0, a5
+0000ebaa  8280      ret
+0000ebac  b306e500  add a3, a0, a4
+0000ebb0  83c63600  lbu a3, 3(a3)
+0000ebb4  b697      add a5, a5, a3
+0000ebb6  93f7f70f  andi a5, a5, 255
+0000ebba  d5b7      j 0xeb9e
+
+; 0000fe0c [0000fe0c,0000fe58) dense_direct_CFG_interval
+0000fe0c  03c72116  lbu a4, 354(gp)
+0000fe10  39e3      bnez a4, 0xfe56
+0000fe12  83464500  lbu a3, 4(a0)
+0000fe16  3d47      li a4, 15
+0000fe18  636fd702  bltu a4, a3, 0xfe56
+0000fe1c  4111      addi sp, sp, -16
+0000fe1e  22c4      sw s0, 8(sp)
+0000fe20  03443500  lbu s0, 3(a0)
+0000fe24  06c6      sw ra, 12(sp)
+0000fe26  efe05fd6  jal ra, 0xeb8a
+0000fe2a  631ca400  bne s0, a0, 0xfe42
+0000fe2e  83c7e112  lbu a5, 302(gp)
+0000fe32  8507      addi a5, a5, 1
+0000fe34  93f7f70f  andi a5, a5, 255
+0000fe38  1147      li a4, 4
+0000fe3a  6368f700  bltu a4, a5, 0xfe4a
+0000fe3e  2387f112  sb a5, 302(gp)
+0000fe42  b240      lw ra, 12(sp)
+0000fe44  2244      lw s0, 8(sp)
+0000fe46  4101      addi sp, sp, 16
+0000fe48  8280      ret
+0000fe4a  23870112  sb zero, 302(gp)
+0000fe4e  8547      li a5, 1
+0000fe50  2381f116  sb a5, 354(gp)
+0000fe54  fdb7      j 0xfe42
+0000fe56  8280      ret
+
+; 0000fe58 [0000fe58,0000fed4) dense_direct_CFG_interval
+0000fe58  83c7d112  lbu a5, 301(gp)
+0000fe5c  bdcb      beqz a5, 0xfed2
+0000fe5e  83c72116  lbu a5, 354(gp)
+0000fe62  a5cb      beqz a5, 0xfed2
+0000fe64  83474500  lbu a5, 4(a0)
+0000fe68  4111      addi sp, sp, -16
+0000fe6a  06c6      sw ra, 12(sp)
+0000fe6c  8507      addi a5, a5, 1
+0000fe6e  22c4      sw s0, 8(sp)
+0000fe70  03c7c112  lbu a4, 300(gp)
+0000fe74  8946      li a3, 2
+0000fe76  bd8b      andi a5, a5, 15
+0000fe78  6307d704  beq a4, a3, 0xfec6
+0000fe7c  63e9e602  bltu a3, a4, 0xfeae
+0000fe80  8546      li a3, 1
+0000fe82  630fd702  beq a4, a3, 0xfec0
+0000fe86  2302f500  sb a5, 4(a0)
+0000fe8a  2a84      mv s0, a0
+0000fe8c  efe0ffcf  jal ra, 0xeb8a
+0000fe90  9387c112  addi a5, gp, 300
+0000fe94  83c71700  lbu a5, 1(a5)
+0000fe98  a301a400  sb a0, 3(s0)
+0000fe9c  2285      mv a0, s0
+0000fe9e  2244      lw s0, 8(sp)
+0000fea0  b240      lw ra, 12(sp)
+0000fea2  fd17      addi a5, a5, -1
+0000fea4  a386f112  sb a5, 301(gp)
+0000fea8  4101      addi sp, sp, 16
+0000feaa  6f20b01b  j 0x12864
+0000feae  8d46      li a3, 3
+0000feb0  630ed700  beq a4, a3, 0xfecc
+0000feb4  9146      li a3, 4
+0000feb6  e318d7fc  bne a4, a3, 0xfe86
+0000feba  93e70704  ori a5, a5, 64
+0000febe  e1b7      j 0xfe86
+0000fec0  93e70701  ori a5, a5, 16
+0000fec4  c9b7      j 0xfe86
+0000fec6  93e70702  ori a5, a5, 32
+0000feca  75bf      j 0xfe86
+0000fecc  93e70708  ori a5, a5, 128
+0000fed0  5dbf      j 0xfe86
+0000fed2  8280      ret

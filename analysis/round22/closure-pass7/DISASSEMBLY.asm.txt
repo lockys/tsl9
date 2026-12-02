@@ -1,0 +1,69 @@
+; R22 configured-action/reset dependency intervals; original target never executed.
+
+; 0000cd1e [0000cd1e,0000cd3a) dense_direct_CFG_interval
+0000cd1e  03454500  lbu a0, 4(a0)
+0000cd22  17f6ff1f  auipc a2, 0x1ffff
+0000cd26  13066621  addi a2, a2, 534
+0000cd2a  93059003  li a1, 57
+0000cd2e  1181      srli a0, a0, 0x4
+0000cd30  1d89      andi a0, a0, 7
+0000cd32  13059503  addi a0, a0, 57
+0000cd36  6f101050  j 0xea36
+
+; 0000cd3a [0000cd3a,0000cdf4) dense_direct_CFG_interval
+0000cd3a  97f7ff1f  auipc a5, 0x1ffff
+0000cd3e  83c7a71f  lbu a5, 506(a5)
+0000cd42  c5cb      beqz a5, 0xcdf2
+0000cd44  17f7ff1f  auipc a4, 0x1ffff
+0000cd48  0347271f  lbu a4, 498(a4)
+0000cd4c  9306f00f  li a3, 255
+0000cd50  83474500  lbu a5, 4(a0)
+0000cd54  6318d706  bne a4, a3, 0xcdc4
+0000cd58  97f6ff1f  auipc a3, 0x1ffff
+0000cd5c  9386c61d  addi a3, a3, 476
+0000cd60  83c63600  lbu a3, 3(a3)
+0000cd64  17f7ff1f  auipc a4, 0x1ffff
+0000cd68  0347171d  lbu a4, 465(a4)
+0000cd6c  fd16      addi a3, a3, -1
+0000cd6e  93f6f60f  andi a3, a3, 255
+0000cd72  17f6ff1f  auipc a2, 0x1ffff
+0000cd76  a302d61c  sb a3, 453(a2)
+0000cd7a  bdc6      beqz a3, 0xcde8
+0000cd7c  9546      li a3, 5
+0000cd7e  631ed704  bne a4, a3, 0xcdda
+0000cd82  83465500  lbu a3, 5(a0)
+0000cd86  93f7f7f8  andi a5, a5, -113
+0000cd8a  f19a      andi a3, a3, -4
+0000cd8c  93e61600  ori a3, a3, 1
+0000cd90  a302d500  sb a3, 5(a0)
+0000cd94  2302f500  sb a5, 4(a0)
+0000cd98  83474500  lbu a5, 4(a0)
+0000cd9c  1207      slli a4, a4, 0x4
+0000cd9e  93861700  addi a3, a5, 1
+0000cda2  bd8a      andi a3, a3, 15
+0000cda4  c19b      andi a5, a5, -16
+0000cda6  d58f      or a5, a5, a3
+0000cda8  2302f500  sb a5, 4(a0)
+0000cdac  97d70000  auipc a5, 0xd
+0000cdb0  938747f6  addi a5, a5, -156
+0000cdb4  3e97      add a4, a4, a5
+0000cdb6  3697      add a4, a4, a3
+0000cdb8  83470700  lbu a5, 0(a4)
+0000cdbc  a301f500  sb a5, 3(a0)
+0000cdc0  6f50502a  j 0x12864
+0000cdc4  0d46      li a2, 3
+0000cdc6  93061700  addi a3, a4, 1
+0000cdca  b3e6c602  rem a3, a3, a2
+0000cdce  17f6ff1f  auipc a2, 0x1ffff
+0000cdd2  2304d616  sb a3, 360(a2)
+0000cdd6  49d3      beqz a4, 0xcd58
+0000cdd8  0147      li a4, 0
+0000cdda  93767700  andi a3, a4, 7
+0000cdde  9206      slli a3, a3, 0x4
+0000cde0  93f7f7f8  andi a5, a5, -113
+0000cde4  d58f      or a5, a5, a3
+0000cde6  7db7      j 0xcd94
+0000cde8  97f6ff1f  auipc a3, 0x1ffff
+0000cdec  23860614  sb zero, 332(a3)
+0000cdf0  71b7      j 0xcd7c
+0000cdf2  8280      ret

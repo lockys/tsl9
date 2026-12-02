@@ -1,0 +1,13 @@
+# Conditional runtime reconstruction evidence
+
+The pinned native input preserves 6,318 original code bytes in 14 sections: nine conditional root graphs, their 21 necessary direct entries, and the additional conditional registry input 13EB4. The 31 new storage identities are NOTYPE0, size zero; no original opaque canonical is promoted to a callable function or resolved merely because storage is at the same VA.
+
+The actual ROOT C11/C++17 integration is `experiments/tsl9-v4160-startup/build/data-anchor-extension-ecb8f64d6d3640f2b8d2d6f6f6ad776e/verification.json`. It contains 62,322 code bytes, 3,676 RO bytes, 614 nonempty allocations and 7,238 semantic RELA. Original 23 UND remain, plus eight newly exposed opaque literal address obligations. Strict rejection is expected and is not an executable-firmware result.
+
+Evidence is separated by scope: `reconstruction-contract/` establishes admissibility and retained ABI unknowns; `literal-consumers/` records the actual 17 RO-point consumers without guessing extents; `native/` contains frozen C/C++ machine storage, CFG, actual positive artifacts and 28 rejected negative fixtures; `flash-evidence/` decodes the original Flash key/write/page-copy chain. `integration-review/` checks the actual full current object, preserves all old metadata/RELA, and certifies known ingress for the bounded data consumers. Each sub-scope has its own pins and seal.
+
+The stage helper initially emitted a truncated JSON patch through an undersized tool-output allowance. JSON parsing rejected it before native compilation. The parent regenerated the complete patch, verified it as JSON, and replaced that one new malformed file. No frozen source or verifier was changed. A separate delivery preflight initially treated the plan's empty `new_RAM_views` list as integer zero; the checker was corrected to validate the actual list schema. These were host orchestration/checker mistakes, not failures of captured original instructions.
+
+Original `197BE` preserves Flash-related direct calls and a fixed 256-byte word-copy loop, but neither OTA reachability nor actual controller success is proved. The local SDK pattern supports a WCH-family candidate, not exact hardware identity. The 1A638 arithmetic may form a pointer beyond the retained artifact; neither six-byte resident reads nor a physical out-of-bounds access is established.
+
+No target execution, emulation, hardware I/O, vendor requests, usable firmware BIN, ROM/IRQ ABI or OTA compatibility is claimed. Source updates are delivered only to the user-authorized local `C:\Users\locky\Documents\projects\re-tsl9`; no automatic publication is part of this reconstruction round.

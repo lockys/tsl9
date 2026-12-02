@@ -1,0 +1,19 @@
+# R74 scope: required scheduled callback at 9E8E
+
+R73 delivery was freshly revalidated. Previous goal turn is progress: 30 real code bodies /2064B supplied,17 prior UND resolved and9E8E address made explicit, net memory UND180→164; target remains unready.
+
+Admit only the original executable callback starting0x9E8E, whose address is loaded by R73 A27A/A27E then passed to existing scheduler-register9102. First cap is next known code start0xA128; use original CFG to prove actual extent, do not assume whole gap is one function. Capture raw code rows, hash and fresh radare2 RV32 decode; preserve original register/memory/comparison/failure behavior.
+
+If necessary, follow direct call/jump/conditional-external targets only when the current R73 ELF/layout has no covering implementation. Bound to application code0x8000..<0x19A78, max32 bodies/8192 admitted executable bytes. Each helper cap is nearest current known/admitted/pending entry. Stop on invalid/embedded-data/noncontiguous CFG/ambiguous extent. Address-only or indirect targets do not enter the closure automatically. No original data/table/ROM/provisioning payload windows are admitted; raw address arithmetic can be described without contents. Whole-carrier hashes check identity separately from selecting new code slices.
+
+No network, installation, third-party API, original/rebuilt RV32 execution or emulation, live BLE/CAN/UART/SPI/Flash, real UID/VIN/key values, fake providers, unresolved-symbol suppression or modified original checks. Existing opaque descriptors and hardware/BOOT/ROM/RAM0/4/8/IRQ/stack/final-VMA/OTA readiness limits remain.
+
+Changes are staged in this round before authorized synchronization to C:/Users/locky/Documents/projects/re-tsl9 with backups and preservation of all older sealed packages.
+
+## Evidence-driven executable cohort extension
+
+The initial 9E8E capture closed at9E94 with only6B/2ops and no external edge. To move toward complete firmware rather than end on a six-byte subset, also admit27 still-UND entry points withinF4E4..F9A8 whose45 actual R17/R45 incoming sites are recorded in direct-accessor-seeds.json from the verified current R73 ELF/layout. These are explicit required original code entries, not gap-fill or guessed functions. Their behavior is unclassified until decoded. Reuse initial9E8E capture unchanged; queue these27 entries before following their direct-only dependencies under the same32-body/8192-byte bound. Any stopped or pending scope is reported, never counted as supplied code.
+
+The first pass hit its32-body limit at1756B/572ops with four recorded pending entries: F99C/F9A8 (retained actual direct seeds),13A62/FC22 (actual direct edges in captured code). Retain that partial32-body evidence without rerunning it. A continuation may capture these pending direct dependencies and their finite direct-only closure up to48 total bodies/8192 total bytes; all original code/data/indirect boundaries and stop rules remain. This is an explicit bounded executable-scope extension to avoid declaring a partial closure complete; the32 prior body rows/hashes must remain identical.
+
+The second pass reached48 bodies/3118B/1034ops and eighteen explicit pending direct targets, primarily introduced by actual required helper135D4. The file named callback-complete-closure-code.json has passed=false and is partial evidence, not a completion claim. Preserve all48 captured bodies unchanged. A final bounded continuation may follow only these demonstrated direct edges and their necessary direct-only descendants up to128 total executable bodies/16384 admitted code bytes. These finite limits cover a coherent dependent subsystem while keeping data/ROM/identity/indirect targets outside scope. If the limit or any stop condition is reached, preserve pending entries and report incomplete instead of expanding again this round.

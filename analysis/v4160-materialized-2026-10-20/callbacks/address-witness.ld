@@ -1,0 +1,21 @@
+/* ADDRESS-WITNESS ONLY: these numeric bindings are NOT implementations. */
+__tsl9v4160_address_17666 = 0x17666;
+__tsl9v4160_address_19de0 = 0x19de0;
+__tsl9v4160_address_19dec = 0x19dec;
+__tsl9v4160_address_1aae8 = 0x1aae8;
+__tsl9v4160_call_12b24 = 0x12b24;
+__tsl9v4160_call_13d48 = 0x13d48;
+__tsl9v4160_call_16dd4 = 0x16dd4;
+__tsl9v4160_call_16e88 = 0x16e88;
+__tsl9v4160_call_171de = 0x171de;
+__tsl9v4160_call_1753a = 0x1753a;
+__tsl9v4160_call_1787c = 0x1787c;
+__tsl9v4160_call_829e = 0x829e;
+__tsl9v4160_call_8b6e = 0x8b6e;
+__tsl9v4160_call_9af0 = 0x9af0;
+__tsl9v4160_call_a2ee = 0xa2ee;
+__tsl9v4160_call_c776 = 0xc776;
+__tsl9v4160_data_2000b18c = 0x2000b18c;
+__tsl9v4160_data_2000bdf8 = 0x2000bdf8;
+__tsl9v4160_data_2000c8ac = 0x2000c8ac;
+__tsl9v4160_data_2000c8ae = 0x2000c8ae;

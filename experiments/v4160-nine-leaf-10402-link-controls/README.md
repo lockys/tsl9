@@ -1,0 +1,5 @@
+# Linked symbol identity mutation tests
+
+Run `python test_symbols.py` and `python -O test_symbols.py` from this directory (or supply the path). The tests need Clang and LLD with RISC-V support; set `NDK_BIN` to their directory, or use the configured NDK / PATH fallback.
+
+Each run freshly compiles and links the extracted leaf as C11 and C++17. For each ELF, each of the GP and witness symbols is independently mutated from the original for missing, duplicate, value, size, info, visibility and section index. Duplicate replaces a non-target, non-leaf symbol. Every mutant must first pass the SHA-256-pinned dependency's `linked()` ELF mapping, leaf symbol and target-byte checks against the fixed six-byte reference; only then is the exact `check_symbols()` identity error checked. The original also passes both parsers. These tests do not read the firmware BIN or test all linker control cases, other malformed ELF guards, tool provenance, full integration, hardware or runtime behavior. No target code is executed.

@@ -1,0 +1,7 @@
+# OTA dispatcher continuation [0x14c32, 0x14c50)
+
+The existing V4.1.60 static instruction record in `experiments/tsl9-v4160-startup/src/gatt_ingress_native.c` and the digest-checked carrier show an in-frame continuation, not a callable function. At 0x14c32 it sets `a2=255`, `a1=185`, `a0=s1` and calls 0x13f66; it then sets `a2=1`, loads `a1` from `1(s0)`, passes `s1` in `a0`, calls 0x13740 and jumps to 0x14098. An earlier branch enters at 0x14c42 with a separately supplied `a2`; the fragment preserves that entry point in its original placement. The callees' semantics and actual runtime state remain unknown. The static record and carrier are not independent evidence.
+
+`verify.py --tool-dir <LLVM-bin>` with Android NDK 27.1 LLVM linked C and C++ at 0x14c32: all 30 bytes matched the carrier; changing 255 to 254 differed in both modes. `scripts/verify-full-source-isolation.py` passed with 271 copied files, C and C++ builds and conditional-link verification. Synthetic conditional-link failure and the fragment mutation were rejected before candidate production. Both candidate hashes were `28697eab551bd9b3ca74a69c44db24fc02e07bedbb5bf02380e4bcb1a390ce89`.
+
+The builder and conditional diagnostic validate the compiled fragment before replacing its carrier bytes. The next instruction is at 0x14c50. The source-only tree still contains opaque original bytes; strict linking still leaves resident ROM undefined. No REA evidence, target execution, ROM/ABI or hardware validation, or flash safety is claimed. Do not flash on this basis.

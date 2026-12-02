@@ -1,0 +1,18 @@
+# Bounded portable c7e8 + expiry candidate
+
+This isolated C11/C++17 candidate combines the outer transition with the expiry continuation at `0xc7aa` and the `0xfaf8` store. It does not alter the earlier model or firmware. `expiry_run` requires non-null synchronous hooks: `event` is observational; `call8202` may change only `s->config`; `copy82a8` must initialize all 12 record bytes; `consume12a08` observes the same record. Hooks return normally and must not retain the temporary record pointer. The 0x8202 boundary is modeled as returning **1**, so the outer optional record path is excluded. The config byte represents a valid, stable, disjoint configuration object: changing the config pointer itself, aliasing, faults and concurrent access are not modeled. The nested config byte is read afresh after the hook. No real provider implementation is claimed.
+
+Run from the repository root on this Windows host:
+
+```
+python -B experiments/v4160-c7e8-expiry-c-next/test.py
+python -B -O experiments/v4160-c7e8-expiry-c-next/test.py
+```
+
+The test uses the listed VS 2022 BuildTools `vcvars64.bat`, builds temporary executables with MSVC `/std:c11` and `/TP /std:c++17` and `/W4 /WX`, and removes them afterward. Python `-O` is not a C compiler optimization setting. The existing bounded interpreter is imported from `experiments/v4160-c7e8-expiry-next/oracle.py` and pins the whole image SHA-256 to `0ee64183daaa140acac7dbb6c0f7c26d1fe625344ed158151731a9b2632fb667`, mapping file offset zero to guest `0x8000`. Its disjoint RAM, 200-instruction bound, restricted writes, and selected register restoration checks remain in force.
+
+For each language, 7,920 cases cover disabled/secondary paths, index and countdown boundaries, config low bits, expiry/nonexpiry, zero/nonzero byte 2 and hook mutation from bit 2 set to clear or set. Comparison includes selected event names and values, and independently read live state snapshots at each event and callback, plus copy arguments `(1, 8)`, 12 fixture bytes, synthetic consumer bytes, final selected state and return. The oracle snapshots guest RAM at its existing events via an instrumented in-memory copy of the interpreter; the driver reads host state, not the reported event value. The guest stack address is checked by the oracle; the driver checks that the host consumer receives the copy buffer and clears its saved pointer before returning from the consumer (or immediately when no consumer is expected). The guest's GP byte starts at `0x77`; other initial GP values are rejected by the test.
+
+Each language compiles ten mutants and requires differential mismatches. Both normal and `-O` runs passed on this host: each language had 7,920 matching cases; missing enable, gp284, countdown, enabled-path output, inverse record test, delayed enable, early gp284, delayed index, missing disabled-path output, and cached config mutants produced respectively 444, 444, 1,332, 5,280, 240, 444, 444, 5,280, 1,320 and 120 mismatches. The delayed/reordered mutants preserve emitted event order and values. These snapshots observe state only at selected instrumentation points: manually emitted host events are not independent proof that a store occurred, especially for same-value writes or changes undone between snapshots. This finite suite does not prove all mutations detectable.
+
+The instruction oracle is a local bounded decoder, not an independent CPU executor. Its synthetic hooks and observations are assumptions, not evidence of actual callee implementations or device reachability. This is not a full ABI, hardware, MMIO, concurrency or whole-firmware equivalence claim. See the earlier expiry experiment's README for its separate static disassembly and next-PC checks and their limits.

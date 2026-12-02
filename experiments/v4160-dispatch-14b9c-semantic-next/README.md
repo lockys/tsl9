@@ -1,0 +1,7 @@
+# Dispatch at 0x14b9c
+
+Offline, callback-free RV32 register projection. Entry has 32 unsigned 32-bit registers and x0 must be zero. The model changes only a4 (x14), leaving a5 (x15) and all other registers intact. It returns the next PC: a5 == 2 sets a4 = 2 and returns 0x14c50; otherwise a4 = 3 and a5 == 3 returns 0x14ba8, immediately before the call, or returns 0x14098. No memory, call, or later instruction is modeled.
+
+`verify.py` reads `firmware-downloads/legacy-options-2026-10-20/BINs/ID-2966-V4.1.60-decoded.bin`, verifies the full SHA-256 `0ee64183daaa140acac7dbb6c0f7c26d1fe625344ed158151731a9b2632fb667` and bytes `09476389e70a0d47639ae7ce` at image address 0x14b9c (image base 0x8000). Its bounded field decoder handles C.LI and RV32 BEQ/BNE, rejecting unsupported or truncated instructions. It compares all registers and PC against the host C model for 256 byte values plus seven 32-bit boundary values, across eight deterministic random register states per value.
+
+Run `python verify.py` and `python -O verify.py` on Windows with the Visual Studio Build Tools path specified in the script. All builds and mutant sources use a temporary directory. Each run tests C11 and C++17 at /Od and /O2: 2,104 cases each, zero baseline mismatches. Six source mutants produce respectively 2,104, 2,096, 2,096, 8, 2,104, and 8 mismatches in each configuration. Three image mutations and invalid decoder inputs are rejected. No device is used.

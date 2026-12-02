@@ -1,0 +1,43 @@
+# c7e8 portable bounded experiment
+
+Offline host semantic model of firmware `0xc7e8..0xc8a1`; not a firmware replacement. The test reads `firmware-downloads/legacy-options-2026-10-20/BINs/ID-2966-V4.1.60-decoded.bin`, checks its whole-file SHA-256 `0ee64183daaa140acac7dbb6c0f7c26d1fe625344ed158151731a9b2632fb667`, maps file offset 0 to guest address `0x8000`, and interprets the actual instructions. Do not substitute the differently named runtime image. The interpreter is a separate, purpose-built RV32IMC decoder for this pinned image, with a 100-step bound, strict mapped accesses, and a return sentinel; it is not a general emulator or a complete validator of reserved encodings. It rejects selected malformed C.JR/C.MV and C.LWSP encodings, but other reserved encodings and hints may be accepted. Four manually calculated anchors additionally check it.
+
+## Contract and assumptions
+
+`c7e8_run` takes distinct, valid, non-aliased state/context storage and a synchronous observer, which may be NULL. Observer events occur in program order immediately after each modeled byte store; hook event kind 3 has argument zero and occurs after countdown store and before output store. The observer must return normally and must not mutate state, reenter the model, or cause guest-visible effects. The hook is synthetic: it does **not** execute real `0xc7aa`; its actual side effects and non-returning behavior are not modeled. A disabled path ignores configuration. An enabled bit-2-set path is unsupported and returns -1 with no effects; real firmware does not do that. No optional provider is executed.
+
+Guest ABI: RV32 little-endian, `a0` points to a writable output byte, `ra` is a synthetic `0xfffffffe` return address, `sp` is 16-byte aligned with 32 writable bytes below it, `gp+0x54` is a readable little-endian pointer to a configuration byte at pointer+1. `s0`, `s1`, `sp`, and the caller link are restored and checked on normal return. Synthetic hook at `0xc7aa` sees `a0=0`, `ra=0xc888`, returns to that link, preserves callee-saved registers and memory, and may be viewed as clobbering nothing. On reaching the outer return sentinel execution stops; other out-of-range PCs, unmapped data, unsupported instructions and budget exhaustion fail the test. Stack is filled with `0xa5`; output starts at `1` or `0xa5`. RAM for state bytes `0x2000bf25`, `0x2000bf26`, `0x2000bf28`, `0x2000bf29`, pointer, config, output and stack is explicit and non-overlapping. No interrupts, concurrency, MMIO, traps, pointer faults, real callback implementations or target hardware are modeled.
+
+The guest rejects all writes except stack writes and byte stores to index/countdown/output, including same-value writes. Events compare those external stores and the hook call in order, including snapshots of all six state fields at each callback, plus return and all six final state fields. Host events are self-reported by the C model, not independently instrumented memory accesses: unreported transient or same-value host writes, and stores falsely reported as events, may escape detection. All 256 index inputs cover the intermediate integer 256. The differential includes enable 0/1/2/255, all low configuration bits with bit 2 clear, upper-bit variations, countdown 0/1/2/255 disabled secondary 0/1/255, and representative enabled secondary 1/255. Representative enabled bit-2-set cases check only the host unsupported-path contract, not firmware behavior. Direct NULL-observer calls cover disabled, enabled and unsupported paths. This finite test is not proof of complete firmware equivalence or optional-provider semantics.
+
+## Separate synthetic optional-provider experiment
+
+`provider.c` is a separate executable/model; it does not change the original `c7e8_run` contract. `test_provider.py` executes the pinned instructions using the same interpreter, extended with RV32 JAL, SLTU and C.ADDI4SPN. Its RAM remains explicitly mapped and alias-free. For enabled bit 2 set, the matrix exercises all low three config bits 4–7, upper bits 0 and 0xf8, index 0/1/2/254/255, countdown 0/1/2/255, both output bytes, and return and stack byte 0/1/255, with and without synthetic effects. Three hand-checked event-order anchors, a guest instruction-byte mutation, and seven compiled mutants provide controls.
+
+All hooks return synchronously and preserve registers other than the stated return. Events are recorded **before** hook effects, with the six state-byte snapshot; index/countdown/output events are after stores. 0x8202 checks that incoming a0 equals the synthetic output address `0x20002000`, reports that incoming address as event kind 5, then places the injected return in a0; optional effect sets countdown to 1. The host passes the same symbolic address as a model argument, not a native pointer. A temporary byte mutation changes the pinned instruction at `0xc820` to put 1 in a0 and must trigger the guest ABI check; a separately compiled host mutant reports the wrong argument and must mismatch. On zero return 0x82a8 checks a0=1, a1=8, a2=sp+4, reports and writes the injected byte at sp+6. If nonzero, 0xfaf8 reports a0=1 or 2 according to the computed index and optionally sets countdown to 2; 0xfa7c checks a0=sp+4, reports sp+6 and optionally sets countdown to 1. 0xc7aa reports a0=0 and optionally sets countdown to 7. Each link address is checked. The callback effects are deliberately narrow deterministic fixtures, not implementations or claims about the real callees. Stack bytes other than sp+6 are untouched; no arbitrary hook clobbers, aliasing, concurrency, non-return, faults, hardware, or real provider behavior are tested. Host event reports remain self-reported; snapshots do not independently detect unreported transient writes. Test coverage is finite, not proof of equivalence.
+
+On Windows run `test-provider-msvc.cmd`: it builds C11 and C++17 in a temporary directory, runs `test_provider.py` normally and with `-O` for each executable, then runs `mutants_provider.py` in both languages and Python modes. The mutant runner builds its baseline and seven mutants in temporary directories and requires behavioral mismatches, not compilation failures. Alternatively, compile `provider.c` with its header available from an external temporary working directory and run the same scripts manually (use `--compiler cc --language c` or `--compiler c++ --language c++` on Unix). On the investigated host MSVC C11 and C++17 each passed 34,560 differentials in both Python modes, and all seven mutants were killed in all four combinations.
+
+## Run
+
+The firmware image is not supplied by this experiment. An authorized holder must provide their own decoded image at the repository-relative path named above; its whole-file SHA-256 must match the exact value above. Do not distribute the image with this experiment.
+
+Windows prerequisites: Python 3 (standard library only), and the MSVC C++ build tools including C11 and C++17 support and the Windows SDK. Open an x64 Developer Command Prompt (or initialize the equivalent MSVC environment before invoking the scripts), so `cl`, the linker, headers and libraries are available. `python` must be on `PATH`, or set `PYTHON` to the full path of a Python executable (without surrounding quotes in the value). From this directory run:
+
+```cmd
+test-msvc.cmd
+test-provider-msvc.cmd
+```
+
+Both scripts can also be invoked by path from another directory. `build-msvc.cmd` builds only the main C and C++ executables in this directory; the main test also leaves its build outputs here. The provider test and mutation builds use temporary directories. Failures return a nonzero exit code.
+
+From a shell with a C11 and C++17 compiler (on Unix, replace `.exe` as appropriate):
+
+```
+cc -std=c11 -Wall -Wextra -Werror model.c driver.c -o model-c.exe
+c++ -x c++ -std=c++17 -Wall -Wextra -Werror model.c driver.c -o model-cpp.exe
+python -O test.py model-c.exe
+python -O test.py model-cpp.exe
+```
+
+Run these from this directory. Also run `python test.py` for each executable without `-O`. On the investigated Windows host, `test-msvc.cmd` builds and runs both C11 and C++17 with normal and optimized Python, and runs `mutants.py` in all four combinations. The mutation runner compiles a baseline and fourteen individually modified temporary C sources, requiring a behavioral differential mismatch for each mutant; compilation failures do not count as kills. For other compilers, run `python mutants.py --compiler cc --language c` and `python mutants.py --compiler c++ --language c++`, also with `-O`. The Python checks use explicit exceptions, not `assert`, so `-O` does not disable them. Generated objects and executables are disposable; the pinned firmware image is read only.

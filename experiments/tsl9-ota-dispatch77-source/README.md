@@ -1,0 +1,9 @@
+# OTA dispatcher continuation [0x14c50, 0x14c78)
+
+Static reconstruction from the instruction/relocation record in `experiments/tsl9-v4160-startup/src/gatt_ingress_native.c`: call 0x17b92; if its result is zero, set a2=255 and a1=185 and jump to 0x1411a. Otherwise load the byte at s0+2; if it exceeds 35 unsigned, jump to 0x14098. Otherwise call 0x1798a with the bytes at s0+1 and s0+2 in a0 and a1, then jump to 0x149b8. The fragment shares the dispatcher's frame and is not independently callable. Callee semantics and runtime behavior remain unknown. The next instruction is at 0x14c78.
+
+`src/native/receive/ota_dispatch_14c50.inc` is compiled in C and C++, checked for section, symbol and relocations, linked without relaxation at the original address, and compared against the 40-byte carrier before replacement in both the candidate builder and conditional diagnostic. The existing instruction record and carrier are not independent provenance.
+
+Verification with Android NDK 27.1 LLVM: `verify.py --tool-dir <LLVM-bin>` reports identical original-address bytes and different mutated bytes independently for C and C++. `scripts/verify-full-source-isolation.py --tool-dir <LLVM-bin> --out <new-external-directory>` passed with 272 source files. Both output modes are 76,800 bytes, SHA-256 `28697eab551bd9b3ca74a69c44db24fc02e07bedbb5bf02380e4bcb1a390ce89`. Synthetic conditional failure and fragment mutation were rejected before producing candidates; the isolation mutation is rejected during the first C diagnostic, not separately in C++. The isolated inputs still contain opaque original bytes.
+
+No REA tools were connected; no REA Evidence is claimed. Strict linking still leaves resident ROM undefined. ROM/ABI, hardware, boot, OTA persistence and flash safety are unverified. Do not flash these outputs.

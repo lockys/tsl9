@@ -1,0 +1,13 @@
+# MSVC environment snapshot: read-only investigation
+
+Status: **blocked; no snapshot or variants run**. `summary.json` records `passed:false` and the intended process exit status 1; it is not a successful probe report.
+
+Read-only filesystem inspection found a Visual Studio 2022 BuildTools tree and an x64 MSVC 14.44.35207 compiler, VC runtime header and library, and Windows SDK 10.0.26100.0 UCRT header and library. Paths and SHA-256 values are local observations, not authenticity or installation-registration proofs. The directory version is not an executed compiler version. `vswhere.exe` exists at the prior `scripts/portable_verify.py` path but was not executed. No environment snapshot was exported; header and library *resolution* remains unverified.
+
+## Safety review and stopping point
+
+Read `experiments/v4160-opaque-145a0-c-codegen-variants/README.md` and `probe.py`, and inspected the pinned helper's reference and tool paths. The existing probe deliberately executes freshly compiled native host test binaries (baseline and mutants); it never executes the generated RV32 objects. Its environment filter is a denylist, not a sandbox, and it relies on trusted compiler, dependencies, PATH, INCLUDE and LIB. Source/helper pins and tool hashes are not independent authentication. Its `mkdtemp` output and per-host directories are fresh; the probe explicitly disallows pre-existing host executables. The README says the hardened flow has not yet been run with a real configured toolchain.
+
+The installed `VsDevCmd.bat` calls core scripts and, unless `-no_ext` is used, enumerates and executes **every** `vsdevcmd\\ext\\*.bat`; the local directory contains multiple extension scripts, including `vcvars.bat`. It can also start PowerShell telemetry unless suppressed. The transitive batch scripts, their commands and local tool authenticity were not established, and `-no_ext` also skips the VC environment setup. Therefore, under the request's prohibition on executing unknown source, it was not safe to claim this is a reviewed, legal-to-run environment export. We did not run VsDevCmd, any compiler, variants probe, target, firmware emulator or hardware, and did not modify the old probe or existing outputs. The probe's execution of generated native host tests is another explicit trust boundary to review against the request's execution restriction before proceeding.
+
+A next attempt needs a complete review of the actual transitive DevCmd script graph and invoked tools, telemetry suppression, trusted installation provenance, a strict duplicate-rejecting snapshot parser and path containment checks, and isolated output/environment handling before either normal or `-O` probe run. No source or environment cleanup was performed.

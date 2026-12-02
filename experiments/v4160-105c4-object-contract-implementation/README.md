@@ -1,0 +1,5 @@
+# Actual-object contract implementation — incomplete
+
+No actual-object contract has been established. The investigation and prior producers were read, but the requested self-contained producer, full comparison, and negative controls have not been implemented. In particular, the prior producer cannot safely be executed unchanged because its temporary workspace is not confined here. No compiler, linker, target, or emulator was run; no installation was attempted. Do not use this directory as evidence of equivalence or as a guard exception.
+
+Required remaining work: adapt the pinned C/C++ producer with exclusively created temporary files in this directory; verify complete input and include closure, compiler and command hashes before and after use; compile and capture an original/split/leaf triple; implement a fail-closed ELF checker resolving every relocation and addrsig entry through the actual linked symbol table; compare all non-target sections, metadata, symbols and relocations; run positive and negative controls under normal and optimized Python. Do not interpret `sh_link=0` addrsig entries as symbol identities.

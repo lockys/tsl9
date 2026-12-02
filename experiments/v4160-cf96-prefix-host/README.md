@@ -1,0 +1,20 @@
+# CF96 prefix: isolated host C model
+
+This is a bounded static interpretation of `0xcf96` through the conditional branch at `0xcfc4` (fallthrough `0xcfc8`), not firmware. The reference is `analysis/v4160-cf96-control-flow-bounded.zh-TW.md` and its fixed BIN/evidence: `firmware-downloads/legacy-options-2026-10-20/BINs/ID-2966-V4.1.60-decoded.bin`, SHA-256 `0ee64183daaa140acac7dbb6c0f7c26d1fe625344ed158151731a9b2632fb667`, image base `0x8000`, and `analysis/settings-state-inputs-2026-10-25/evidence.json`. This experiment does not independently revalidate or execute those bytes.
+
+`cf96_prefix` reads `input[5]`, shifts it right five, compares `*mode`, and returns `CF96_EQUAL_CFF4` on equality without accessing `gp_e4`. Otherwise it stores the shifted byte to `*mode`, then reads `*gp_e4` and returns `CF96_IN_RANGE_CFC8` for bytes 1..4 or `CF96_OUT_OF_RANGE_D030` otherwise. The result value is always the shifted input byte. `gp_e4` points directly to the byte at gp+0xe4; it is not a gp base pointer. Input, mode and gp bytes may alias, including each other. Input must provide six readable bytes, mode must be readable and writable, and gp_e4 must be readable on mismatch; on equality it may be null. Ordinary C object and pointer validity rules apply.
+
+**Assumptions and limits:** prologue stack effects (including possible stack/input aliasing), faults, asynchronous changes, target registers and ABI are ignored. Memory is ordinary single-threaded host memory, not volatile or MMIO. The returned edge is an abstract continuation, not a call or execution of later instructions; provider behavior and the rest of the function are outside scope. The model is based on the existing analysis, not proof of binary equivalence, hardware behavior, or a recovered firmware implementation.
+
+`test.c` checks all 256 input bytes × 256 initial mode bytes × 256 gp bytes for disjoint objects, exhaustively checks mode/gp, mode/input, gp/input, and three-way aliasing, and uses null gp on equality. It also exercises mode and/or gp aliases at each of input[0..4] with all 256 selected input bytes and eight separate-mode values, and compares all six input bytes in those cases. The main cases check all six input bytes, the returned edge/value and the separate memory bytes. An additional matrix covers all 36 pairs of input offsets for mode and gp using eight input groups, eight initial byte values, two input-byte patterns (uniform and varied), and input[5] low bits 0, 1, 2, 3, 4, and 31. The test requires that each offset pair produces all three modeled edges; it checks sample coverage, not every possible input-buffer content. A temporary negative control that forced input[5] low bits to 31 was rejected because mode=0, gp=5 missed the in-range edge. `TEST_STALE_GP_MUTANT` intentionally reads gp before the mode store. A fixed alias witness starts with input[5]=32 and shared mode/gp=0: after storing 1, the normal edge is in-range. The specific observed out-of-range result with value and shared byte both 1 is reported as `STALE_GP_WITNESS` with exit 43; other failures exit 42. This observation does not uniquely identify a defect's cause. A passing suite is evidence about this host model and test oracle only.
+
+For example, with a C11 host compiler, from a temporary build directory (replace `SRC` with the absolute experiment directory):
+
+```
+cc -std=c11 -Wall -Wextra -Werror -O2 "$SRC/model.c" "$SRC/test.c" -o model
+./model
+cc -std=c11 -Wall -Wextra -Werror -O2 -DTEST_STALE_GP_MUTANT "$SRC/model.c" "$SRC/test.c" -o mutant
+./mutant  # expect STALE_GP_WITNESS and exit 43
+```
+
+A local isolated temporary build with existing MSVC `/W4 /WX /std:c11 /O2` passed 17,032,704 host cases and checked three-edge coverage for all 36 offset pairs; the stale-read mutant produced `STALE_GP_WITNESS` and exited 43 in the preceding local run. The VS setup printed a missing `vswhere.exe` message but succeeded and compiled/linked the tests. No target was executed or emulated, and no software was installed.

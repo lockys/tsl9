@@ -1,0 +1,595 @@
+=== ['C:\\Users\\locky\\AppData\\Local\\hermes\\hermes-agent\\venv\\Scripts\\python.exe', '-B', 'experiments\\v4160-bd46-symbolic-c\\verify.py'] ===
+exit=0
+STDOUT:
+{
+  "bin_path": "C:\\Users\\locky\\Documents\\projects\\tsl9-reversed\\firmware-downloads\\legacy-options-2026-10-20\\BINs\\ID-2966-V4.1.60-decoded.bin",
+  "bin_sha256": "0ee64183daaa140acac7dbb6c0f7c26d1fe625344ed158151731a9b2632fb667",
+  "bin_length": 76800,
+  "bin_base": "0x8000",
+  "reference": "170500201305b51c8280",
+  "source_sha256": "39d194961f6aba4d503a3fe122a9b312e372d5e45273a4871ccaaf425d29949f",
+  "reader_sha256": "2f7a5dc2d4eeb823e0e4c63f81b3c4fdcffe7cbb39262dc7f6731be675016b15",
+  "verify_sha256": "7ac1fbac0030863ce2114789816528eb33d8bc2b2c9f42a0273618b5fb3f6f88",
+  "python": "3.11.15 (main, Jun  2 2026, 22:29:49) [MSC v.1944 64 bit (AMD64)]",
+  "optimize": 0,
+  "tool_paths": {
+    "clang.exe": "C:\\Users\\locky\\AppData\\Local\\Android\\Sdk\\ndk\\27.1.12297006\\toolchains\\llvm\\prebuilt\\windows-x86_64\\bin\\clang.exe",
+    "ld.lld.exe": "C:\\Users\\locky\\AppData\\Local\\Android\\Sdk\\ndk\\27.1.12297006\\toolchains\\llvm\\prebuilt\\windows-x86_64\\bin\\ld.lld.exe"
+  },
+  "tool_hashes": {
+    "clang.exe": "047dfde05acc6fcce5af669e25cd8d40b4f509b8842d151d6d8a43a1c6a35fd6",
+    "ld.lld.exe": "fe7f55c0c78b3d87f33b905a3874e10e872ca7beef53a8199d7ff9ac6641ec3f"
+  },
+  "tool_versions": {
+    "clang.exe": "Android (12285214, based on r522817b) clang version 18.0.2 (https://android.googlesource.com/toolchain/llvm-project d8003a456d14a3deb8054cdaa529ffbf02d9b262)\nTarget: x86_64-w64-windows-gnu\nThread model: posix\nInstalledDir: C:/Users/locky/AppData/Local/Android/Sdk/ndk/27.1.12297006/toolchains/llvm/prebuilt/windows-x86_64/bin\n",
+    "ld.lld.exe": "LLD 18.0.2 (compatible with GNU linkers)\n"
+  },
+  "cases": [
+    {
+      "language": "c11",
+      "case": "positive",
+      "witness": "0x2000bf11",
+      "compile": [
+        "C:\\Users\\locky\\AppData\\Local\\Android\\Sdk\\ndk\\27.1.12297006\\toolchains\\llvm\\prebuilt\\windows-x86_64\\bin\\clang.exe",
+        "--target=riscv32-unknown-elf",
+        "-march=rv32imac_zicsr",
+        "-mabi=ilp32",
+        "-mcmodel=medany",
+        "-mno-relax",
+        "-fno-pic",
+        "-ffreestanding",
+        "-fno-stack-protector",
+        "-fno-unwind-tables",
+        "-fno-asynchronous-unwind-tables",
+        "-Oz",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-x",
+        "c",
+        "-std=c11",
+        "-c",
+        "<temp>\\candidate.c",
+        "-o",
+        "<temp>\\c11.o"
+      ],
+      "link": [
+        "C:\\Users\\locky\\AppData\\Local\\Android\\Sdk\\ndk\\27.1.12297006\\toolchains\\llvm\\prebuilt\\windows-x86_64\\bin\\ld.lld.exe",
+        "--no-relax",
+        "-T",
+        "<temp>\\c11-positive.ld",
+        "-o",
+        "<temp>\\c11-positive.elf",
+        "<temp>\\c11.o"
+      ],
+      "linker_script": "PHDRS { none PT_NULL; }\nrecord_flag_bd46 = 0x2000bf11;\nSECTIONS { .leaf 0xbd46 : { *(.leaf) } :none }\n",
+      "object_sha256": "75a45066e98836be53ee560732efc2f4761359fda5e697494a63e2181daf8def",
+      "elf_sha256": "d144736ff6c10c482980fb89771176ff00c970914f27cd6dae19c9b38111e8f0",
+      "relocations": {
+        "hi": {
+          "section": 3,
+          "offset": 0,
+          "type": 23,
+          "symbol": 7,
+          "addend": 0
+        },
+        "lo": {
+          "section": 3,
+          "offset": 4,
+          "type": 24,
+          "symbol": 2,
+          "addend": 0
+        },
+        "hi_symbol": "record_flag_bd46",
+        "anchor": ".Lpcrel_hi0"
+      },
+      "bytes": "170500201305b51c8280",
+      "exact": true
+    },
+    {
+      "language": "c11",
+      "case": "wrong_address",
+      "witness": "0x2000cf11",
+      "compile": [
+        "C:\\Users\\locky\\AppData\\Local\\Android\\Sdk\\ndk\\27.1.12297006\\toolchains\\llvm\\prebuilt\\windows-x86_64\\bin\\clang.exe",
+        "--target=riscv32-unknown-elf",
+        "-march=rv32imac_zicsr",
+        "-mabi=ilp32",
+        "-mcmodel=medany",
+        "-mno-relax",
+        "-fno-pic",
+        "-ffreestanding",
+        "-fno-stack-protector",
+        "-fno-unwind-tables",
+        "-fno-asynchronous-unwind-tables",
+        "-Oz",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-x",
+        "c",
+        "-std=c11",
+        "-c",
+        "<temp>\\candidate.c",
+        "-o",
+        "<temp>\\c11.o"
+      ],
+      "link": [
+        "C:\\Users\\locky\\AppData\\Local\\Android\\Sdk\\ndk\\27.1.12297006\\toolchains\\llvm\\prebuilt\\windows-x86_64\\bin\\ld.lld.exe",
+        "--no-relax",
+        "-T",
+        "<temp>\\c11-wrong_address.ld",
+        "-o",
+        "<temp>\\c11-wrong_address.elf",
+        "<temp>\\c11.o"
+      ],
+      "linker_script": "PHDRS { none PT_NULL; }\nrecord_flag_bd46 = 0x2000cf11;\nSECTIONS { .leaf 0xbd46 : { *(.leaf) } :none }\n",
+      "object_sha256": "75a45066e98836be53ee560732efc2f4761359fda5e697494a63e2181daf8def",
+      "elf_sha256": "562082b1e5e8bb3c8ea9ce85e112ff7aecd38a07f95962207e90e47ed5883535",
+      "relocations": {
+        "hi": {
+          "section": 3,
+          "offset": 0,
+          "type": 23,
+          "symbol": 7,
+          "addend": 0
+        },
+        "lo": {
+          "section": 3,
+          "offset": 4,
+          "type": 24,
+          "symbol": 2,
+          "addend": 0
+        },
+        "hi_symbol": "record_flag_bd46",
+        "anchor": ".Lpcrel_hi0"
+      },
+      "bytes": "171500201305b51c8280",
+      "exact": false
+    },
+    {
+      "language": "c++17",
+      "case": "positive",
+      "witness": "0x2000bf11",
+      "compile": [
+        "C:\\Users\\locky\\AppData\\Local\\Android\\Sdk\\ndk\\27.1.12297006\\toolchains\\llvm\\prebuilt\\windows-x86_64\\bin\\clang.exe",
+        "--target=riscv32-unknown-elf",
+        "-march=rv32imac_zicsr",
+        "-mabi=ilp32",
+        "-mcmodel=medany",
+        "-mno-relax",
+        "-fno-pic",
+        "-ffreestanding",
+        "-fno-stack-protector",
+        "-fno-unwind-tables",
+        "-fno-asynchronous-unwind-tables",
+        "-Oz",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-x",
+        "c++",
+        "-std=c++17",
+        "-c",
+        "<temp>\\candidate.c",
+        "-o",
+        "<temp>\\c++17.o"
+      ],
+      "link": [
+        "C:\\Users\\locky\\AppData\\Local\\Android\\Sdk\\ndk\\27.1.12297006\\toolchains\\llvm\\prebuilt\\windows-x86_64\\bin\\ld.lld.exe",
+        "--no-relax",
+        "-T",
+        "<temp>\\c++17-positive.ld",
+        "-o",
+        "<temp>\\c++17-positive.elf",
+        "<temp>\\c++17.o"
+      ],
+      "linker_script": "PHDRS { none PT_NULL; }\nrecord_flag_bd46 = 0x2000bf11;\nSECTIONS { .leaf 0xbd46 : { *(.leaf) } :none }\n",
+      "object_sha256": "75a45066e98836be53ee560732efc2f4761359fda5e697494a63e2181daf8def",
+      "elf_sha256": "d144736ff6c10c482980fb89771176ff00c970914f27cd6dae19c9b38111e8f0",
+      "relocations": {
+        "hi": {
+          "section": 3,
+          "offset": 0,
+          "type": 23,
+          "symbol": 7,
+          "addend": 0
+        },
+        "lo": {
+          "section": 3,
+          "offset": 4,
+          "type": 24,
+          "symbol": 2,
+          "addend": 0
+        },
+        "hi_symbol": "record_flag_bd46",
+        "anchor": ".Lpcrel_hi0"
+      },
+      "bytes": "170500201305b51c8280",
+      "exact": true
+    },
+    {
+      "language": "c++17",
+      "case": "wrong_address",
+      "witness": "0x2000cf11",
+      "compile": [
+        "C:\\Users\\locky\\AppData\\Local\\Android\\Sdk\\ndk\\27.1.12297006\\toolchains\\llvm\\prebuilt\\windows-x86_64\\bin\\clang.exe",
+        "--target=riscv32-unknown-elf",
+        "-march=rv32imac_zicsr",
+        "-mabi=ilp32",
+        "-mcmodel=medany",
+        "-mno-relax",
+        "-fno-pic",
+        "-ffreestanding",
+        "-fno-stack-protector",
+        "-fno-unwind-tables",
+        "-fno-asynchronous-unwind-tables",
+        "-Oz",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-x",
+        "c++",
+        "-std=c++17",
+        "-c",
+        "<temp>\\candidate.c",
+        "-o",
+        "<temp>\\c++17.o"
+      ],
+      "link": [
+        "C:\\Users\\locky\\AppData\\Local\\Android\\Sdk\\ndk\\27.1.12297006\\toolchains\\llvm\\prebuilt\\windows-x86_64\\bin\\ld.lld.exe",
+        "--no-relax",
+        "-T",
+        "<temp>\\c++17-wrong_address.ld",
+        "-o",
+        "<temp>\\c++17-wrong_address.elf",
+        "<temp>\\c++17.o"
+      ],
+      "linker_script": "PHDRS { none PT_NULL; }\nrecord_flag_bd46 = 0x2000cf11;\nSECTIONS { .leaf 0xbd46 : { *(.leaf) } :none }\n",
+      "object_sha256": "75a45066e98836be53ee560732efc2f4761359fda5e697494a63e2181daf8def",
+      "elf_sha256": "562082b1e5e8bb3c8ea9ce85e112ff7aecd38a07f95962207e90e47ed5883535",
+      "relocations": {
+        "hi": {
+          "section": 3,
+          "offset": 0,
+          "type": 23,
+          "symbol": 7,
+          "addend": 0
+        },
+        "lo": {
+          "section": 3,
+          "offset": 4,
+          "type": 24,
+          "symbol": 2,
+          "addend": 0
+        },
+        "hi_symbol": "record_flag_bd46",
+        "anchor": ".Lpcrel_hi0"
+      },
+      "bytes": "171500201305b51c8280",
+      "exact": false
+    }
+  ],
+  "passed": true
+}
+
+STDERR:
+
+
+=== ['C:\\Users\\locky\\AppData\\Local\\hermes\\hermes-agent\\venv\\Scripts\\python.exe', '-B', '-O', 'experiments\\v4160-bd46-symbolic-c\\verify.py'] ===
+exit=0
+STDOUT:
+{
+  "bin_path": "C:\\Users\\locky\\Documents\\projects\\tsl9-reversed\\firmware-downloads\\legacy-options-2026-10-20\\BINs\\ID-2966-V4.1.60-decoded.bin",
+  "bin_sha256": "0ee64183daaa140acac7dbb6c0f7c26d1fe625344ed158151731a9b2632fb667",
+  "bin_length": 76800,
+  "bin_base": "0x8000",
+  "reference": "170500201305b51c8280",
+  "source_sha256": "39d194961f6aba4d503a3fe122a9b312e372d5e45273a4871ccaaf425d29949f",
+  "reader_sha256": "2f7a5dc2d4eeb823e0e4c63f81b3c4fdcffe7cbb39262dc7f6731be675016b15",
+  "verify_sha256": "7ac1fbac0030863ce2114789816528eb33d8bc2b2c9f42a0273618b5fb3f6f88",
+  "python": "3.11.15 (main, Jun  2 2026, 22:29:49) [MSC v.1944 64 bit (AMD64)]",
+  "optimize": 1,
+  "tool_paths": {
+    "clang.exe": "C:\\Users\\locky\\AppData\\Local\\Android\\Sdk\\ndk\\27.1.12297006\\toolchains\\llvm\\prebuilt\\windows-x86_64\\bin\\clang.exe",
+    "ld.lld.exe": "C:\\Users\\locky\\AppData\\Local\\Android\\Sdk\\ndk\\27.1.12297006\\toolchains\\llvm\\prebuilt\\windows-x86_64\\bin\\ld.lld.exe"
+  },
+  "tool_hashes": {
+    "clang.exe": "047dfde05acc6fcce5af669e25cd8d40b4f509b8842d151d6d8a43a1c6a35fd6",
+    "ld.lld.exe": "fe7f55c0c78b3d87f33b905a3874e10e872ca7beef53a8199d7ff9ac6641ec3f"
+  },
+  "tool_versions": {
+    "clang.exe": "Android (12285214, based on r522817b) clang version 18.0.2 (https://android.googlesource.com/toolchain/llvm-project d8003a456d14a3deb8054cdaa529ffbf02d9b262)\nTarget: x86_64-w64-windows-gnu\nThread model: posix\nInstalledDir: C:/Users/locky/AppData/Local/Android/Sdk/ndk/27.1.12297006/toolchains/llvm/prebuilt/windows-x86_64/bin\n",
+    "ld.lld.exe": "LLD 18.0.2 (compatible with GNU linkers)\n"
+  },
+  "cases": [
+    {
+      "language": "c11",
+      "case": "positive",
+      "witness": "0x2000bf11",
+      "compile": [
+        "C:\\Users\\locky\\AppData\\Local\\Android\\Sdk\\ndk\\27.1.12297006\\toolchains\\llvm\\prebuilt\\windows-x86_64\\bin\\clang.exe",
+        "--target=riscv32-unknown-elf",
+        "-march=rv32imac_zicsr",
+        "-mabi=ilp32",
+        "-mcmodel=medany",
+        "-mno-relax",
+        "-fno-pic",
+        "-ffreestanding",
+        "-fno-stack-protector",
+        "-fno-unwind-tables",
+        "-fno-asynchronous-unwind-tables",
+        "-Oz",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-x",
+        "c",
+        "-std=c11",
+        "-c",
+        "<temp>\\candidate.c",
+        "-o",
+        "<temp>\\c11.o"
+      ],
+      "link": [
+        "C:\\Users\\locky\\AppData\\Local\\Android\\Sdk\\ndk\\27.1.12297006\\toolchains\\llvm\\prebuilt\\windows-x86_64\\bin\\ld.lld.exe",
+        "--no-relax",
+        "-T",
+        "<temp>\\c11-positive.ld",
+        "-o",
+        "<temp>\\c11-positive.elf",
+        "<temp>\\c11.o"
+      ],
+      "linker_script": "PHDRS { none PT_NULL; }\nrecord_flag_bd46 = 0x2000bf11;\nSECTIONS { .leaf 0xbd46 : { *(.leaf) } :none }\n",
+      "object_sha256": "75a45066e98836be53ee560732efc2f4761359fda5e697494a63e2181daf8def",
+      "elf_sha256": "d144736ff6c10c482980fb89771176ff00c970914f27cd6dae19c9b38111e8f0",
+      "relocations": {
+        "hi": {
+          "section": 3,
+          "offset": 0,
+          "type": 23,
+          "symbol": 7,
+          "addend": 0
+        },
+        "lo": {
+          "section": 3,
+          "offset": 4,
+          "type": 24,
+          "symbol": 2,
+          "addend": 0
+        },
+        "hi_symbol": "record_flag_bd46",
+        "anchor": ".Lpcrel_hi0"
+      },
+      "bytes": "170500201305b51c8280",
+      "exact": true
+    },
+    {
+      "language": "c11",
+      "case": "wrong_address",
+      "witness": "0x2000cf11",
+      "compile": [
+        "C:\\Users\\locky\\AppData\\Local\\Android\\Sdk\\ndk\\27.1.12297006\\toolchains\\llvm\\prebuilt\\windows-x86_64\\bin\\clang.exe",
+        "--target=riscv32-unknown-elf",
+        "-march=rv32imac_zicsr",
+        "-mabi=ilp32",
+        "-mcmodel=medany",
+        "-mno-relax",
+        "-fno-pic",
+        "-ffreestanding",
+        "-fno-stack-protector",
+        "-fno-unwind-tables",
+        "-fno-asynchronous-unwind-tables",
+        "-Oz",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-x",
+        "c",
+        "-std=c11",
+        "-c",
+        "<temp>\\candidate.c",
+        "-o",
+        "<temp>\\c11.o"
+      ],
+      "link": [
+        "C:\\Users\\locky\\AppData\\Local\\Android\\Sdk\\ndk\\27.1.12297006\\toolchains\\llvm\\prebuilt\\windows-x86_64\\bin\\ld.lld.exe",
+        "--no-relax",
+        "-T",
+        "<temp>\\c11-wrong_address.ld",
+        "-o",
+        "<temp>\\c11-wrong_address.elf",
+        "<temp>\\c11.o"
+      ],
+      "linker_script": "PHDRS { none PT_NULL; }\nrecord_flag_bd46 = 0x2000cf11;\nSECTIONS { .leaf 0xbd46 : { *(.leaf) } :none }\n",
+      "object_sha256": "75a45066e98836be53ee560732efc2f4761359fda5e697494a63e2181daf8def",
+      "elf_sha256": "562082b1e5e8bb3c8ea9ce85e112ff7aecd38a07f95962207e90e47ed5883535",
+      "relocations": {
+        "hi": {
+          "section": 3,
+          "offset": 0,
+          "type": 23,
+          "symbol": 7,
+          "addend": 0
+        },
+        "lo": {
+          "section": 3,
+          "offset": 4,
+          "type": 24,
+          "symbol": 2,
+          "addend": 0
+        },
+        "hi_symbol": "record_flag_bd46",
+        "anchor": ".Lpcrel_hi0"
+      },
+      "bytes": "171500201305b51c8280",
+      "exact": false
+    },
+    {
+      "language": "c++17",
+      "case": "positive",
+      "witness": "0x2000bf11",
+      "compile": [
+        "C:\\Users\\locky\\AppData\\Local\\Android\\Sdk\\ndk\\27.1.12297006\\toolchains\\llvm\\prebuilt\\windows-x86_64\\bin\\clang.exe",
+        "--target=riscv32-unknown-elf",
+        "-march=rv32imac_zicsr",
+        "-mabi=ilp32",
+        "-mcmodel=medany",
+        "-mno-relax",
+        "-fno-pic",
+        "-ffreestanding",
+        "-fno-stack-protector",
+        "-fno-unwind-tables",
+        "-fno-asynchronous-unwind-tables",
+        "-Oz",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-x",
+        "c++",
+        "-std=c++17",
+        "-c",
+        "<temp>\\candidate.c",
+        "-o",
+        "<temp>\\c++17.o"
+      ],
+      "link": [
+        "C:\\Users\\locky\\AppData\\Local\\Android\\Sdk\\ndk\\27.1.12297006\\toolchains\\llvm\\prebuilt\\windows-x86_64\\bin\\ld.lld.exe",
+        "--no-relax",
+        "-T",
+        "<temp>\\c++17-positive.ld",
+        "-o",
+        "<temp>\\c++17-positive.elf",
+        "<temp>\\c++17.o"
+      ],
+      "linker_script": "PHDRS { none PT_NULL; }\nrecord_flag_bd46 = 0x2000bf11;\nSECTIONS { .leaf 0xbd46 : { *(.leaf) } :none }\n",
+      "object_sha256": "75a45066e98836be53ee560732efc2f4761359fda5e697494a63e2181daf8def",
+      "elf_sha256": "d144736ff6c10c482980fb89771176ff00c970914f27cd6dae19c9b38111e8f0",
+      "relocations": {
+        "hi": {
+          "section": 3,
+          "offset": 0,
+          "type": 23,
+          "symbol": 7,
+          "addend": 0
+        },
+        "lo": {
+          "section": 3,
+          "offset": 4,
+          "type": 24,
+          "symbol": 2,
+          "addend": 0
+        },
+        "hi_symbol": "record_flag_bd46",
+        "anchor": ".Lpcrel_hi0"
+      },
+      "bytes": "170500201305b51c8280",
+      "exact": true
+    },
+    {
+      "language": "c++17",
+      "case": "wrong_address",
+      "witness": "0x2000cf11",
+      "compile": [
+        "C:\\Users\\locky\\AppData\\Local\\Android\\Sdk\\ndk\\27.1.12297006\\toolchains\\llvm\\prebuilt\\windows-x86_64\\bin\\clang.exe",
+        "--target=riscv32-unknown-elf",
+        "-march=rv32imac_zicsr",
+        "-mabi=ilp32",
+        "-mcmodel=medany",
+        "-mno-relax",
+        "-fno-pic",
+        "-ffreestanding",
+        "-fno-stack-protector",
+        "-fno-unwind-tables",
+        "-fno-asynchronous-unwind-tables",
+        "-Oz",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-x",
+        "c++",
+        "-std=c++17",
+        "-c",
+        "<temp>\\candidate.c",
+        "-o",
+        "<temp>\\c++17.o"
+      ],
+      "link": [
+        "C:\\Users\\locky\\AppData\\Local\\Android\\Sdk\\ndk\\27.1.12297006\\toolchains\\llvm\\prebuilt\\windows-x86_64\\bin\\ld.lld.exe",
+        "--no-relax",
+        "-T",
+        "<temp>\\c++17-wrong_address.ld",
+        "-o",
+        "<temp>\\c++17-wrong_address.elf",
+        "<temp>\\c++17.o"
+      ],
+      "linker_script": "PHDRS { none PT_NULL; }\nrecord_flag_bd46 = 0x2000cf11;\nSECTIONS { .leaf 0xbd46 : { *(.leaf) } :none }\n",
+      "object_sha256": "75a45066e98836be53ee560732efc2f4761359fda5e697494a63e2181daf8def",
+      "elf_sha256": "562082b1e5e8bb3c8ea9ce85e112ff7aecd38a07f95962207e90e47ed5883535",
+      "relocations": {
+        "hi": {
+          "section": 3,
+          "offset": 0,
+          "type": 23,
+          "symbol": 7,
+          "addend": 0
+        },
+        "lo": {
+          "section": 3,
+          "offset": 4,
+          "type": 24,
+          "symbol": 2,
+          "addend": 0
+        },
+        "hi_symbol": "record_flag_bd46",
+        "anchor": ".Lpcrel_hi0"
+      },
+      "bytes": "171500201305b51c8280",
+      "exact": false
+    }
+  ],
+  "passed": true
+}
+
+STDERR:
+
+
+=== ['C:\\Users\\locky\\AppData\\Local\\hermes\\hermes-agent\\venv\\Scripts\\python.exe', '-B', 'experiments\\v4160-bd46-symbolic-c\\test_verify.py'] ===
+exit=0
+STDOUT:
+
+STDERR:
+test_accept_object_and_exec (__main__.TestSynthetic.test_accept_object_and_exec) ... ok
+test_actual_elf_tables_and_unsupported_sections (__main__.TestSynthetic.test_actual_elf_tables_and_unsupported_sections) ... ok
+test_command_failure (__main__.TestSynthetic.test_command_failure) ... ok
+test_exec_mutations_rejected (__main__.TestSynthetic.test_exec_mutations_rejected) ... ok
+test_fresh_replay (__main__.TestSynthetic.test_fresh_replay) ... ok
+test_missing_executable_cli (__main__.TestSynthetic.test_missing_executable_cli) ... ok
+test_parser_and_hash_fail_closed (__main__.TestSynthetic.test_parser_and_hash_fail_closed) ... ok
+test_relocation_mutations_rejected (__main__.TestSynthetic.test_relocation_mutations_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 1.244s
+
+OK
+
+
+=== ['C:\\Users\\locky\\AppData\\Local\\hermes\\hermes-agent\\venv\\Scripts\\python.exe', '-B', '-O', 'experiments\\v4160-bd46-symbolic-c\\test_verify.py'] ===
+exit=0
+STDOUT:
+
+STDERR:
+test_accept_object_and_exec (__main__.TestSynthetic.test_accept_object_and_exec) ... ok
+test_actual_elf_tables_and_unsupported_sections (__main__.TestSynthetic.test_actual_elf_tables_and_unsupported_sections) ... ok
+test_command_failure (__main__.TestSynthetic.test_command_failure) ... ok
+test_exec_mutations_rejected (__main__.TestSynthetic.test_exec_mutations_rejected) ... ok
+test_fresh_replay (__main__.TestSynthetic.test_fresh_replay) ... ok
+test_missing_executable_cli (__main__.TestSynthetic.test_missing_executable_cli) ... ok
+test_parser_and_hash_fail_closed (__main__.TestSynthetic.test_parser_and_hash_fail_closed) ... ok
+test_relocation_mutations_rejected (__main__.TestSynthetic.test_relocation_mutations_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 1.214s
+
+OK
+

@@ -1,0 +1,15 @@
+# Original owner capture — comparison unfinished
+
+**INCOMPLETE / FAIL CLOSED:** this captures one freshly compiled original owner as base64 and a SHA-256 in the same JSON report. It does not run either parser, compare their common projection, or establish an object contract. The r2 oracle is being developed in a separate untracked workspace; its stability against concurrent modification was not established, so it was not imported or executed. The strict adapter likewise has not been integrated. A successful capture is not a successful comparison. Next, after independently freezing and pinning both parser implementations, feed each the exact same immutable captured bytes, independently construct their common projection, and fail on any mismatch or unsupported representation.
+
+`capture.py` checks the exact pinned inputs and the digest-pinned closure helper, reads the source and manifest into memory with hash checks, writes one source snapshot in a unique temporary directory, and compiles it once with the manifest's ordered `queue-consumer-a0-a5` C profile. The report separates that profile from diagnostic `--no-default-config`, `-nostdinc`, `-isystem`, `-MD`, and `-MF` arguments; these are not formal profile flags. The depfile must identify exactly the snapshot and pinned resource `stdint.h`. The independent narrow ELF check requires ELF32 little-endian RISC-V ET_REL, exactly one defined global target function, in an allocated executable SHT_PROGBITS section with file-backed bounded section and symbol ranges. It is not a parser comparison or a complete ELF validator. Only the owner source, manifest, compiler and resource header are pinned (plus the helper digest); the unrelated leaf is not required. A successful compilation verifies that this pinned Clang accepts `--no-default-config`; it does not independently prove absence of all configuration or compiler dependencies. The report includes actual argv, environment, compiler output, dependencies, object bytes and hashes. Pre/post hashes and a dependency file do not provide atomicity or rule out transient mutation, compiler DLL dependencies, or prove tool provenance. Temporary files are deleted, including the object; preserve stdout only if needed, using a new exclusively created file, never overwrite a receipt.
+
+Run on the existing pinned Windows toolchain:
+
+```
+python -B experiments/v4160-105c4-real-oracle-capture-next/test_capture.py
+python -B -O experiments/v4160-105c4-real-oracle-capture-next/test_capture.py
+python -B experiments/v4160-105c4-real-oracle-capture-next/capture.py
+```
+
+Non-Windows hosts skip the real integration test and capture fails closed. Unresolved closures: freeze and pin the r2 oracle and strict adapter; run both against the same immutable captured object; independently construct and compare their common projection with unsupported representations failing closed; establish the intended object contract and, separately, any historical identity, target ABI, runtime and full-image evidence. None is established by capture. No installation, firmware execution, emulation or flashing occurs.

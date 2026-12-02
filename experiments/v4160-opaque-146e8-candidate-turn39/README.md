@@ -1,0 +1,9 @@
+# 0x146e8 candidate (offline only)
+
+This is an ISO C candidate for the reference BIN interval `[0x146e8,0x146fc)` only. The JAL at 0x146fc is excluded. The source label suggests an entry boundary; reachability and calling context are not established. x10 on entry is the unknown return from 0xd322, not a known constant. The initial word at sp+68 is independently unknown.
+
+The eight decoded instructions set x15 to `(x10 & 3) << 28`, x14 to `0xcfffffff`, x10 to `(old_word & 0xcfffffff) | x15`, and store x10 at sp+68. These are all changed registers and the only memory output in this interval; other registers and memory are unchanged, assuming ordinary successful memory access. The candidate returns all three register values and updates the supplied word. It models an ordinary valid aligned uint32_t object, not volatile/MMIO, faults, concurrency, or instruction-level observation. The input value is passed by value; the word is read once before it is written, and must not alias the result object. No other memory is accessed through the pointer. RV32 wrap is explicit, including unsigned wide shifting and masking; CHAR_BIT must be 8.
+
+`probe.py` pins the complete reference BIN, reconstruction source and candidate independently before and after checks, decodes bit fields inline and compares complete literal rows. It flips each actual interval bit and requires rejection. The tests also mutate source and candidate semantics in temporary copies and check pins. These checks are structural, not a proof of C equivalence, execution, or hardware behavior. No C or ISA target is compiled or run. The CLI always reports global `passed: false` and exits 1, including errors and unknown arguments; `local_checks_passed` only reports the narrower offline checks.
+
+Run tests with the indexed Python interpreter, normally and with `-O`, from this directory: `python -m unittest test_probe` and `python -O -m unittest test_probe`.

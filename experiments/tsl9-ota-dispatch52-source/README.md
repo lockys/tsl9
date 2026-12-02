@@ -1,0 +1,9 @@
+# OTA dispatcher continuation [0x149fc, 0x14a1e)
+
+Static instruction record: `analysis/v4160-gatt-ingress-2026-10-21/native/raw-closure.json` and `native/src/gatt_ingress_native.c`. An existing incoming branch at 0x1428c targets 0x149fc. The continuation reads an unsigned byte, calls 0xb6f4 only when its value is in 1..5, reloads the byte into a2, sets a1 to 0xa2 and jumps to 0x1411a. Callee behavior and runtime semantics are not established; the fragment shares the dispatcher frame and is not independently callable. The next recorded instruction is 0x14a1e.
+
+The candidate builder compiles the fragment as both C and C++, checks its section, symbol, relocations and original placement, and compares all 34 linked bytes to the original carrier before replacing them. The conditional full-payload link itself still uses the carrier. `scripts/verify-full-source-isolation.py` copied 247 inputs into a new external tree and passed both builds, a synthetic conditional-link failure control, and a mutation of this fragment's load offset that was rejected before output. Android NDK 27.1 LLVM was used. Each resulting 76,800-byte payload has SHA-256 `28697eab551bd9b3ca74a69c44db24fc02e07bedbb5bf02380e4bcb1a390ce89`.
+
+[Complete C payload](../../artifacts/offline-images/ID2966-V4.1.60-dispatch-149fc/NOT-FLASH-VALIDATED-v4160-source-c.bin) · [Complete C++ payload](../../artifacts/offline-images/ID2966-V4.1.60-dispatch-149fc/NOT-FLASH-VALIDATED-v4160-source-cpp.bin)
+
+The isolated sources retain opaque original bytes; strict linking still leaves the resident ROM entry undefined. Byte equality and conditional linking do not establish ROM/ABI, memory ownership, boot, OTA writes, BLE behavior, flashability or hardware safety. No hardware validation was performed. REA tools were unavailable; the existing instruction record and carrier comparison are not REA evidence.

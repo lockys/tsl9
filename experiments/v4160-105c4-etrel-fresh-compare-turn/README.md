@@ -1,0 +1,5 @@
+# 105c4 fresh build attempt — blocked and incomplete
+
+Run `python -B experiments/v4160-105c4-etrel-fresh-compare-turn/verify.py` or `python -B -O experiments/v4160-105c4-etrel-fresh-compare-turn/verify.py`. Both fail closed with `passed: false`, exit 1, before preprocessing or compilation. The strict full-path Windows include-trace and make depfile parsers, including escaped spaces and backslashes, are not implemented. The tentative subprocess code after the explicit guard is unreachable and must not be enabled without independently validating those parsers and all other requested gates.
+
+A previous local attempt reported successful C11/C++17 original and split compilation, but its preprocessing closure guards were inadequate. Those results are **not valid evidence of dependency closure or a gated build**. There is no ET_REL parser, normalized comparison, symbol/link check or actual mutation control; no equivalence, historical provenance, or complete experiment is claimed. No old helper, target runtime or hardware was run.

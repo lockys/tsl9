@@ -1,0 +1,7 @@
+# Tagged-dispatch reject tail at 0x16c6c
+
+`model.py` checks the whole original v4.1.60 BIN SHA-256, then decodes the six bytes `91 47 3e 85 82 80` at 0x16c6c as `c.li a5,4; c.mv a0,a5; c.jr ra`. For a successful synthetic execution, the resulting a0 and a5 are 4, all other registers remain unchanged, and the target is the original ra with bit 0 cleared. These facts concern this tail only; they do not prove that a call or guard path is reachable.
+
+`test_model.py` checks full registers for selected targets, original-image and byte-window guards, changed valid instructions, signed immediates and alternate jump registers. `test_guard_composition.py` joins this slice to the handwritten entry oracle in `experiments/v4160-tag-16b7c-entry-next/test.py`: with one chosen synthetic state and all 256 tag bytes, 254 reach this tail and return 4 while tags 1 and 2 stop at the other boundary. This is a composition of handwritten models, not continuous machine execution. These checks exercise a hand-written limited decoder, not an independent CPU or device. The target is not executed. The model excludes instruction fetch failures, traps, asynchronous changes and ABI validation. The original existing `src/native/receive/tagged_dispatch.c` already represents this tail, so this does not add source coverage.
+
+Run `python -B -m unittest discover -s experiments/v4160-tag-reject-tail-next -p 'test_*.py'` and repeat with `-O`. No device is used.

@@ -1,0 +1,5 @@
+# Typed original versus saved baseline owner
+
+A local replay of `aggregate_insert_probe.experiment` with the identity supplier on the saved baseline `tsl9-105c4-aggregate-baseline-3a37d4ba86d6482b9402d3b0ae4080db` compared the typed probe's freshly compiled original object directly with the selected aggregate owner bytes. Both C and C++ returned `original_owner_binding_verified: true`; each selected owner had SHA-256 `a58879219bfd653f73d11e11ddf24feab5ab14929ddc7b83a86534a9069fe62a`. The target bytes comparison was also true in both modes. The diagnostic remained `passed: false` and `flashable: false`.
+
+This result is specific to the selected saved baseline and the observed invocation. It does not establish independent source provenance, ABI compatibility, or downstream metadata equivalence. In particular, the aggregate symbol projections and unlinked `.llvm_addrsig` entries remain separate unresolved issues. Byte-identical C and C++ objects do not independently prove their language origin. The experiment's existing pre-link checks do not prevent concurrent mutation between verification and linker access.

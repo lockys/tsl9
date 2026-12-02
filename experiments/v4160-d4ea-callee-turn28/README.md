@@ -1,0 +1,9 @@
+# D4EA callee: bounded offline diagnostic
+
+`probe.py` pins the complete reference BIN (SHA-256 `0ee64183daaa140acac7dbb6c0f7c26d1fe625344ed158151731a9b2632fb667`, mapped at `0x8000`) and formal `src/native/receive/state_leaf_reads.c` (SHA-256 `28678f21b07c71613fe5f7b0f3e4f8a69d2b732a98e98d9d9be125653c2f7487`). Both files are read in full before and after analysis; a mismatch suppresses all evidence. This is not an atomic snapshot and cannot prevent an adversarial change-and-restore race. The source marker is a historical label, not an instruction oracle.
+
+Starting at `0xd4ea`, the inline bit decoder reads `17f5ff1f` (AUIPC x10, 0x1ffff000), `0355c5a7` (LHU x10, -1412(x10)), and `8280` (C.JR x1, first control transfer). The calculated effective address at the original PC is **0x2000bf66**. It is solely an arithmetic PC-relative witness: no dereference, RAM provenance, initialization, accessibility, semantics, or relocation equivalence is established. The decoder intentionally rejects unsupported instructions and stops at eight instructions at most; it is not a complete RV32C decoder or an emulator.
+
+At `0x146a8`, bytes `ef803fe4` decode as JAL x1 to `0xd4ea`, return PC `0x146ac`. This is a static edge, not proof that the call or callee is runtime reachable. No target code, compiler, hardware, or previous experiment is used. The output always has global `passed: false` and the probe exits 1, including under optimization; this is not an approval or an equivalence proof.
+
+Run `python -B probe.py` and `python -O -B probe.py` (both exit 1); run `python -B test_probe.py` and `python -O -B test_probe.py` (both exit 0). Tests flip actual instruction bits and check decoded fields, reject malformed instructions, check whole-input and simulated post-read drift, and verify CLI status. Temporary copies are confined to the system temporary directory; source and BIN are never written.

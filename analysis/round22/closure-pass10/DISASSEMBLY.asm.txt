@@ -1,0 +1,15 @@
+; R22 configured-action/reset dependency intervals; original target never executed.
+
+; 00010564 [00010564,00010586) dense_direct_CFG_interval
+00010564  4111      addi sp, sp, -16
+00010566  06c6      sw ra, 12(sp)
+00010568  ef70bfd1  jal ra, 0x8282
+0001056c  11e9      bnez a0, 0x10580
+0001056e  97c7ff1f  auipc a5, 0x1fffc
+00010572  83c727a4  lbu a5, -1470(a5)
+00010576  8507      addi a5, a5, 1
+00010578  17c7ff1f  auipc a4, 0x1fffc
+0001057c  230cf7a2  sb a5, -1480(a4)
+00010580  b240      lw ra, 12(sp)
+00010582  4101      addi sp, sp, 16
+00010584  8280      ret
