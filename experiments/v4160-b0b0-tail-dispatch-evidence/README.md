@@ -15,7 +15,7 @@ C:\Users\locky\Tools\radare2\bin\r2.exe -n -a riscv -b 32 -m 0x8000 -q -c "e scr
 `0x1563c` 的 AUIPC 以**自身 PC**為基準：`0x1563c + (5<<12) + 184 = 0x1a6f4`，不是以後續 ADDI 或 JR 的 PC 為基準。`0x15644..0x1564e` 取 `word_le32(0x1a6f4+4*index)`，與表基址相加（RV32 取低 32 位），JR/JALR 再清除 bit 0。這些 word 是相對**表基址**的位移，不是絕對指標，也不是相對各 entry 位址。
 
 | A 低 byte | index | entry 位址 | LE bytes / signed displacement | 目標 |
-|---|---:|---:|---|---:|
+|---|---:|---:|---:|---:|
 | c1 | c0 | 1a9f4 | `72 bb ff ff` / -17550 (`-0x448e`) | `0x16266` |
 | c2 | c1 | 1a9f8 | `82 bb ff ff` / -17534 (`-0x447e`) | `0x16276` |
 | c3 | c2 | 1a9fc | `92 bb ff ff` / -17518 (`-0x446e`) | `0x16286` |

@@ -113,21 +113,32 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual(original.count(guard), 1)
         # Perturb the observed tuple, not the expected tuple. If the guard is removed,
         # these tests fail rather than accepting the unchanged tuple count.
-        for index, value in ((1, 10), (2, 24), (3, 'wrong_symbol'), (4, 1)):
-            with self.subTest(field=index):
-                mutation = ("                row = list(found[0]); row[%d] = %r; found[0] = tuple(row)\n" % (index, value))
+        for position, index, value in ((0, 1, 10), (0, 2, 24), (0, 3, 'wrong_symbol'),
+                                       (0, 4, 1), (6, 0, '.text.wrong_section'), (6, 1, 26)):
+            with self.subTest(position=position, field=index):
+                mutation = ("                row = list(found[%d]); row[%d] = %r; found[%d] = tuple(row)\n"
+                            % (position, index, value, position))
                 path.write_text(original.replace(guard, mutation + guard), encoding='utf-8')
                 result = self.invoke()
                 self.assertIs(result['selected_checks_passed'], False)
                 self.assertEqual(result['error'], 'ValueError: selected input relocations: owner')
         # Control: the same faulty observation escapes if the comparison is removed;
         # the independent positive-result tuple assertion also detects that change.
-        disabled = "                row = list(found[0]); row[1] = 10; found[0] = tuple(row)\n"
-        path.write_text(original.replace(guard, disabled), encoding='utf-8')
-        result = self.invoke()
-        self.assertIs(result['selected_checks_passed'], True)
-        negative = next(case for case in result['cases'] if case.get('mode') == 'c' and 'negative_checks' in case)
-        self.assertNotEqual(negative['selected_original_and_split_relocations']['owner'], EXPECTED_RELOCATIONS)
+        for position, index, value in ((0, 1, 10), (6, 0, '.text.wrong_section'), (6, 1, 26)):
+            with self.subTest(disabled_position=position, field=index):
+                disabled = ("                row = list(found[%d]); row[%d] = %r; found[%d] = tuple(row)\n"
+                            % (position, index, value, position))
+                path.write_text(original.replace(guard, disabled), encoding='utf-8')
+                result = self.invoke()
+                self.assertIs(result['selected_checks_passed'], True)
+                expected = [row.copy() for row in EXPECTED_RELOCATIONS]
+                expected[position][index] = value
+                negatives = [case for case in result['cases'] if 'negative_checks' in case]
+                self.assertEqual(len(negatives), 2)
+                self.assertEqual({case['mode'] for case in negatives}, {'c', 'cpp'})
+                for negative in negatives:
+                    for unit in ('owner', 'split'):
+                        self.assertEqual(negative['selected_original_and_split_relocations'][unit], expected)
         path.write_text(original, encoding='utf-8')
 
     def test_invalid_arguments(self):

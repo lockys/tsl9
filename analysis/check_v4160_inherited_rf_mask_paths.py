@@ -6,7 +6,7 @@ s,D,code,ck,M=(u[k] for k in ('s','D','code','ck','M'))
 s['ns']['win'](s['b'],0x40000,0x63e58,0x63fa0)
 IO=0x4002420c; state=0x2000351b
 
-def follow(r,m,mask,bit):
+def follow(r,m,mask,bit,*,keep=False):
     r=r.copy();m=m.copy();pc=0x63eda;entry=r.copy(); events=[];seen=[]
     ck(r['a0']==13 and r['ra']==0x641fc and m[state]==1)
     def v(k):return r[k] if k in r else int(k,0)
@@ -55,7 +55,7 @@ def follow(r,m,mask,bit):
     ck([e for e in events if e[2]==IO]==[(0x63ee8,'lw',IO,(0x63ee8,M,0)),(0x63eec,'sw',IO,0),(0x63f5e,'sw',IO,(0x63ee8,M,0))])
     ck(all(r[k]==entry[k] for k in ('sp','s0','s1','s2','s4')) and (0x63e58 in seen)==bool(mask) and 0x63f26 not in seen)
     ck([p for p in seen if 0x63e76<=p<0x63e7e]==(list(range(0x63e76,0x63e7e,2)) if mask and bit else []))
-    ck(m[state]==(0 if mask else 1) and s['word'](m,s['HOOK'])==0);return ('return',pc)
+    ck(m[state]==(0 if mask else 1) and s['word'](m,s['HOOK'])==0);return (r,m) if keep else ('return',pc)
 
 out=[]
 for entry,clock in [(0x2000ffc0,0x101),(0x2000ffd0,0x5555)]:

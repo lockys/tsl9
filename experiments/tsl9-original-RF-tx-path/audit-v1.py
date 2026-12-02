@@ -24,8 +24,18 @@ def reachable(g,start,skip=None):
 def whole_cfg(f,B,external,frame):
     ops={o['addr']:o for o in f['operations']};g={p:[]for p in ops};exits=[];calls=[]
     for pc,o in ops.items():
-        following=pc+o['size'];d=B['decode_control'](bytes.fromhex(o['bytes']),pc)
-        if o['type']in ['ret','rjmp']:exits.append(dict(PC=pc,type=o['type'],instruction=o['opcode']));continue
+        raw=bytes.fromhex(o['bytes']);following=pc+o['size'];d=B['decode_control'](raw,pc)
+        need(len(raw)==o['size'] and len(raw) in (2,4),'Valid instruction size')
+        word=int.from_bytes(raw,'little');typ=o['type']
+        indirect=(len(raw)==4 and word&127==0x67) or (len(raw)==2 and word&0xf07f in (0x8002,0x9002) and word&0x0f80!=0)
+        if typ=='ret':
+            need(raw in (bytes.fromhex('8280'),bytes.fromhex('67800000')),'Return encoding must be canonical')
+            exits.append(dict(PC=pc,type=typ,instruction=o['opcode']));continue
+        need(not indirect and typ not in ('rjmp','ucall'),'Indirect control flow not analysed')
+        need(typ in ('nop','load','mov','lea','store','add','sub','and','or','xor','shl','shr','sar','div','call','jmp','cjmp','unk'),'Unknown instruction type')
+        need((d is not None)==(typ in ('call','jmp','cjmp')),'Direct control type agrees with encoding')
+        if d:need((d[0] in (16,44))==(typ=='cjmp'),'Branch type agrees with encoding')
+        need(typ!='unk','Unknown instruction not analysed')
         if d:
             kind,target=d
             if o['type']=='call':need(target in external and following in ops,'Named actual callee and continuation');calls.append(dict(PC=pc,target=target));g[pc].append(following)
@@ -35,7 +45,7 @@ def whole_cfg(f,B,external,frame):
             else:need(target in external and o['type']=='jmp','Actual external direct tail');exits.append(dict(PC=pc,type='direct-tail',target=target,instruction=o['opcode']))
         else:
             need(following in ops,'No fallthrough into adjacent function');g[pc].append(following)
-            if o['type']=='ucall':calls.append(dict(PC=pc,target=None))
+
     need(reachable(g,f['start'])==set(ops)and exits,'All instructions belong to complete entry CFG,including post-return arms')
     changes={p:int(o['opcode'].rsplit(', ',1)[1],0)for p,o in ops.items()if o['opcode'].startswith('addi sp, sp, ')}
     need(all(v in [-frame,frame]for v in changes.values())if frame else not changes,'Only actual own-frame adjustment sizes');depths={};pending=[(f['start'],0)]

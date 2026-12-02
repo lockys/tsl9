@@ -84,11 +84,12 @@ in a temporary copy. Seven source-level fault injections cover a missing-symbol
 acceptance in the null-only symtab negative, a fake successful missing-leaf
 linker status, acceptance of wrong-address, wrong-constant and dynamic-symtab
 mutations, and successful C++ compile/link commands with their outputs removed.
-The tests separately alter the observed relocation tuple's offset, type,
-symbol name and addend before comparison, and confirm a disabled-comparison
-control yields a changed tuple. These injections change only the first tuple
-and rejection is reached only in the C owner path, not separately in split or
-C++. The expected tuple list is a fixed oracle, not an independent relocation
+The tests separately alter the first observed relocation tuple's offset, type,
+symbol name and addend, and the last tuple's section name and offset before
+comparison. Disabled-comparison controls for the first offset and the last
+section and offset confirm the changed tuple is reported for both owner and
+split, in C and C++. Rejection is reached only in the C owner path, not
+separately in split or C++; the other five tuples are not individually mutated. The expected tuple list is a fixed oracle, not an independent relocation
 decoder. These are source-level fault injections, not mutations of real ET_REL
 files. They do not cover every guard. The test checks
 the final ELF hash's format, not its binding to retained ELF bytes (the ELFs

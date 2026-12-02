@@ -34,7 +34,7 @@ sender 也呼叫 SetChannel slot `0x40200`，啟動 event 2／原始時間值 32
 
 保留 return 後仍可達的分支與多個 cleanup；RF_SetChannel 的 `0x65FEA` 直接尾跳既有 `0x6434A`。三個數值 callback targets `0x64422`／`0x6448E`／`0x645DC` 均有本體。仍有 **4 個 opaque transfers**；TX 與 RAM helper 讀取的 clock-like word `0x200031E0` 不可混同 status callback word `0x20003550`。
 
-C／C++ 物件相同；1,778 個原始情境 bytes、完整 CFG 自身 frame、52 個官方 Xwchc 正例與 40 個實際 port、兩個 ELF readers 通過。12 個具名匯入皆由前輪真實本體提供。累計唯一組合 **14,436 CODE＋256 DATA bytes／5,032 指令**，1,169 個 FUNC 區段、878 個 relocation，仍有 **19 個未提供的具名依賴**；區段數不是邏輯函式數。完整輸入 bytes／symbols／relocations 與原始 PC 唯一性通過。
+歷史收據曾宣稱完整 CFG 自身 frame 通過，但其間接控制流未分析，該結論不可採信；修正後遇到間接呼叫／跳躍或未知指令即拒絕，不能宣稱完整 CFG 或支配關係已證明。原始 APP 固定 BIN 的四個選定本體均因此遭拒絕。C／C++ 物件相同；歷史收據記錄 1,778 個原始情境 bytes、52 個官方 Xwchc 正例與 40 個實際 port、兩個 ELF readers 通過。12 個具名匯入皆由前輪真實本體提供。累計唯一組合 **14,436 CODE＋256 DATA bytes／5,032 指令**，1,169 個 FUNC 區段、878 個 relocation，仍有 **19 個未提供的具名依賴**；區段數不是邏輯函式數。完整輸入 bytes／symbols／relocations 與原始 PC 唯一性通過。
 
 APP 覆蓋率仍 95.54%、159 個正式 C/H；不代表功能完成率。未整合進 APP、未產生新 BIN、未執行目標／模型或操作硬體。4-byte 啟動來源缺口、ROM／RAM／ISA／IRQ、stack／alias、callback、Flash 與 OTA 相容性仍開放；**尚未成功重建可用替代韌體**。傳送長度／重試／回呼診斷可作後續功能，尚未實作 UI。
 

@@ -14,7 +14,7 @@ for lo,hi in [(0x53868,0x5397c),(0x43e8e,0x43ed2),(0x433a8,0x43414),(0x43520,0x4
     g['window'](g['b'],0x40000,lo,hi)
 g['window'](g['a'],0x8000,0x191c6,0x19220)
 
-def trace(seed,used,mask,wait,cfg):
+def trace(seed,used,mask,wait,cfg,*,resume=None,record_exit=None):
     sp=0x2000ffc0; mem={}; pc=0x6dd16; polls=0; history=[]; watches=[]
     r={'s'+str(i):i for i in range(12)}; r.update(sp=sp,ra=0x8eb8,s0=0x40000,zero=0)
     def put(p,w,z): mem.update({p+i:z>>(8*i)&255 for i in range(w)})
@@ -26,12 +26,28 @@ def trace(seed,used,mask,wait,cfg):
     for p,w,z in [(0x20003201,1,cfg),(0x20003204,6,0x123456789abc),(0x20002ec8,4,1),(0x200031b0,4,7),(0x200031b4,4,0),(0x20003210,4,0x43520),(0x20003230,4,0x43d62),(0x20003234,4,0x191c6),(0x2000323c,2,16000),(0x40002818,2,0),(0x4000281c,2,20)]: put(p,w,z)
     heap=0x200048a4; end=heap+320
     for p,w,z in [(0x20003190,4,heap),(0x2000318c,4,end),(heap,4,end),(heap+4,2,312),(heap+6,2,0),(0x200031a2,2,4000)]: put(p,w,z)
-    sampled=[]; draws=[]; requests=[]
+    if resume is not None:
+        saved_r,saved_m=resume; r=saved_r.copy(); fixture=mem;mem=saved_m.copy();pc=0x660e8
+        # Only supply explicitly missing RF inputs, never a heap cursor/header or a caller frame.
+        for p,z in fixture.items():
+            if 0x40024000<=p<0x40026000 or p in range(0x20002ec8,0x20002ecc) or p in range(0x20003588,0x2000358c) or p in (0x20002fa6,0x20002fa7,0x20003594,0x20003595,0x20003584,0x2000358c) or p in range(0x2000351c,0x2000351e):mem.setdefault(p,z)
+        protected={p+i for p,w in [(0x20003190,4),(0x2000318c,4),(0x200045ac,8),(0x200048a4,8)] for i in range(w)}
+        initial={p:mem[p] for p in protected};alloc=False
+    sampled=[]; draws=[]; requests=[]; record_log=None
     def v(k): return r[k] if k in r else int(k,0)
     def addr(k):
         d,b=re.fullmatch(r'(-?\d+)\((\w+)\)',k).groups(); return (r[b]+int(d))&M
     def signed(x): return (x^0x80000000)-0x80000000
     for _ in range(10000):
+        if resume is not None and pc==0x20000040:
+            if alloc or (r['a0'],r['a1'],r['ra'])!=(300,0x9001,0x4ee10) or initial!={p:mem[p] for p in protected}:raise ValueError('allocation entry')
+            alloc=True
+        if resume is not None and pc==0x4ee10:
+            if not alloc or history!=[0x641b0,0x63eda,0x6645c,0x537b6,0x53868,0x6dd1e] or r['a0']!=0x200048ac:raise ValueError('allocation return')
+            if record_exit is None:return pc,r['a0']
+            record_log=[]
+        if resume is not None and record_exit is not None and pc==0x4daf6:
+            return record_exit(pc,r,mem,record_log)
         if pc==0x4db3e or (pc==0x20000040 and r['ra']==0x4db18): break
         if pc==0x20000040: requests.append((r['a0'],r['a1'],r['ra']))
         if pc==0x6632e:
@@ -42,7 +58,9 @@ def trace(seed,used,mask,wait,cfg):
         if o in ('lw','lh','lhu','lbu','sw','sh','sb'):
             p=addr(x[1]);w={'lw':4,'sw':4,'lbu':1,'sb':1,'lhu':2,'lh':2,'sh':2}[o]
             if o.startswith('s'):
+                if resume is not None and not alloc and protected.intersection(range(p,p+w)):raise ValueError(('pre-allocation metadata store',hex(at)))
                 if p<=C<p+w: raise ValueError(('count store',hex(at)))
+                if record_log is not None:record_log.append((p,w,r[t]&((1<<(8*w))-1)))
                 put(p,w,r[t])
             elif at in (H+48,0x6632e) and p==T+100: r[t]=80 if wait and at==0x6632e else 0
             else:

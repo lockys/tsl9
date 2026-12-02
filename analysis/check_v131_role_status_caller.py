@@ -12,13 +12,18 @@ code=g['code']; pc0=0x6dd2a
 if code[pc0][0]!=4 or code[pc0][1]!='jal' or code[pc0][2]!=['ra','0x4da70']:raise ValueError('caller edge')
 N=0x2000319d; T=0x20004800; S=0x2000ff80; handler=0x465b4
 
-def trace(status,n,cap):
+def trace(status,n,cap,*,inherited=None):
     r=dict(a0=status,sp=S,ra=pc0+4); m={}; path=[]; writes=[]
     def put(p,w,v):m.update({p+i:(v>>(8*i))&255 for i in range(w)})
     def get(p,w):return sum(m[p+i]<<(8*i) for i in range(w))
     def addr(s):
         d,b=re.fullmatch(r'(-?\d+)\((\w+)\)',s).groups();return r[b]+int(d)
-    put(N,1,n);put(N+1,1,cap);put(0x200031c4,4,T)
+    if inherited is None:
+        put(N,1,n);put(N+1,1,cap);put(0x200031c4,4,T)
+    else:
+        r,m=inherited
+        if (r['a0'],r['ra'],get(N,1),get(N+1,1))!=(status,pc0+4,n,cap):raise ValueError('caller handoff')
+    table=get(0x200031c4,4); entry_sp=r['sp']
     pc=pc0+4
     for _ in range(40):
         if pc==0x45220:break
@@ -37,8 +42,8 @@ def trace(status,n,cap):
         else:raise ValueError((at,op))
         if pc==0x43c4e and r['a0']!=handler:raise ValueError('handler')
     value=n if n<cap else 255
-    expected=[(0x43c6a,N,1,n+1),(0x43c72,T+4*n,4,handler)] if n<cap else []
-    expected += [(0x46572,S-4,4,0x6dd3e),(0x46574,S-20,4,value)]
+    expected=[(0x43c6a,N,1,n+1),(0x43c72,table+4*n,4,handler)] if n<cap else []
+    expected += [(0x46572,entry_sp-4,4,0x6dd3e),(0x46574,entry_sp-20,4,value)]
     if pc!=0x45220 or writes!=expected or (r['a0'],r['ra'])!=(value,0x4657a):raise ValueError((pc,writes))
     return path,writes,r,m
 

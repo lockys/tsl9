@@ -4,7 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 
-IMAGE = Path(__file__).resolve().parents[1] / 'analysis/resident-entry-reference-2026-10-21/reference-carrier/REFERENCE-CANDIDATE-ONLY-00040000-0006EA66.bin'
+IMAGE = Path(__file__).resolve().parents[1] / 'analysis/wch-resident-candidate-2026-10-21/carrier-dec2023/REFERENCE-CANDIDATE-ONLY-00040000-0006EA66.bin'
 SHA = '133d37055626caa1ac0f0abd0b8ec4d8c5786a61d52e6a2ef24ae2705aa15a22'
 BASE = 0x40000
 TARGET = 0x20003538

@@ -22,8 +22,6 @@ RF_Config 的 `64BCE..64BF6` 原 bytes 包含 `lui s2,0x20003`、兩次 `a0=s2+0
 
 ## 重現與限制
 
-原始 SDK HEX 不包含於本次變更；需自行提供至 `analysis/wch-resident-candidate-2026-10-21/original-dec2023/wchble_rom.hex`，完整 SHA-256 必須與上方一致。沒有此檔時初始化測試無法執行；不要以缺失資料推論執行結果。候選 carrier 則使用 base 已追蹤、hash 相同的 reference-carrier，未新增二進位副本。
-
 ```text
 python scripts/check-rf-3538-init.py
 python -m unittest discover -s tests -p test_rf_3538_init.py -v

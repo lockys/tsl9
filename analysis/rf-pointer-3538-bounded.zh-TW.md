@@ -2,7 +2,7 @@
 
 ## 結果與限制
 
-固定來源是 `analysis/resident-entry-reference-2026-10-21/reference-carrier/REFERENCE-CANDIDATE-ONLY-00040000-0006EA66.bin`，191078 bytes，SHA-256 `133d37055626caa1ac0f0abd0b8ec4d8c5786a61d52e6a2ef24ae2705aa15a22`；檔案 offset 0 對應候選 flash 0x40000，掃描到 0x6EA66（不含）。候選不等於已證明設備上執行的 resident image。
+固定來源是 `analysis/wch-resident-candidate-2026-10-21/carrier-dec2023/REFERENCE-CANDIDATE-ONLY-00040000-0006EA66.bin`，191078 bytes，SHA-256 `133d37055626caa1ac0f0abd0b8ec4d8c5786a61d52e6a2ef24ae2705aa15a22`；檔案 offset 0 對應候選 flash 0x40000，掃描到 0x6EA66（不含）。候選不等於已證明設備上執行的 resident image。
 
 `python scripts/scan-rf-pointer-direct.py` 在每個 halfword 起點匹配連續的 32-bit LUI、可選同一暫存器 ADDI，接著同一 base 的一般 load/store 或 C.LW/C.SW。檢查存取範圍是否與 `0x20003538..0x2000353B` 重疊；包含例如 `0x20003514+36` 的相鄰 alias。這是 encoding 掃描，資料或指令中間也可能是假陽性，並非控制流或可達性分析。結果：
 

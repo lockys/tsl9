@@ -10,7 +10,7 @@ def bind(image):
     if image[off:off+len(encoded)] != encoded:
         raise ValueError('scheduler return bytes differ')
 
-    def merge(ram, regs, patches=()):
+    def merge(ram, regs, patches=(), after=None):
         m = ChainMap({}, ram)
         r = regs.copy()
         def load(addr, width):
@@ -28,5 +28,7 @@ def bind(image):
         r['a5'] = load(r['a4'],2)   # 1e23, conditional vendor halfword load
         r['a0'] |= r['a5']
         store(r['a4'],2,r['a0'])     # 0aa3, conditional vendor halfword store
+        if after is not None:
+            after(m,r)
         return r['a4'],load(r['a4'],2)
     return merge

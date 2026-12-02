@@ -26,6 +26,20 @@ class MatrixTests(unittest.TestCase):
                 hits = list(scan(pair(rd=rd, rs1=rs1, opcode=0x23), base=0x1000, target=0x1000))
                 self.assertEqual([hit[4] for hit in hits], [rd] if rd != 0 and rd == rs1 else [])
 
+    def test_store_data_register_does_not_change_address(self):
+        for funct3, name, width in ((0, 'sb', 1), (1, 'sh', 2), (2, 'sw', 4)):
+            for rs2 in range(32):
+                with self.subTest(funct3=funct3, rs2=rs2):
+                    data = bytearray(pair(rd=7, rs1=7, opcode=0x23, imm=-11, funct3=funct3))
+                    access = (int.from_bytes(data[4:8], 'little') & ~(31 << 20)) | (rs2 << 20)
+                    data[4:8] = access.to_bytes(4, 'little')
+                    for delta in range(width):
+                        hits = list(scan(data, base=0x1000, target=0xff5 + delta))
+                        self.assertEqual([(h[3], h[4], h[5], h[6], h[7]) for h in hits],
+                                         [(name, 7, -11, 0xff5, width)])
+                    for target in (0xff4, 0xff5 + width):
+                        self.assertEqual(list(scan(data, base=0x1000, target=target)), [])
+
 
 if __name__ == '__main__':
     unittest.main()

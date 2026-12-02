@@ -6,6 +6,7 @@ copy = m['tx_copy']
 W = m['POINTER_WORD']
 copy_from_word = m['tx_copy_from_word']
 load_pointer = m['load_pointer']
+provenance = runpy.run_path('scripts/check-rf-copy-provenance.py')
 
 
 class TxCopyModelTest(unittest.TestCase):
@@ -61,6 +62,20 @@ class TxCopyModelTest(unittest.TestCase):
         self.assertEqual(initial, W - 2)
         self.assertEqual(reload, 0x04040404)
         self.assertEqual([after[W + i] for i in range(4)], [4] * 4)
+
+    def test_selected_code_window_mutations_rejected_without_image_hash(self):
+        bulk = provenance['bulk']
+        image = bulk['base']['base']['IMAGE'].read_bytes()
+        verify = bulk['base']['verify_windows']
+        verify(image)
+        # load, branch, both stores, argument setup, call, both later reloads
+        for pc in (0x64e0e, 0x64e10, 0x64e14, 0x64e18, 0x64e1a,
+                   0x64e1c, 0x64e1e, 0x64e20, 0x64e24, 0x64e28, 0x64e5c):
+            with self.subTest(pc=hex(pc)):
+                mutated = bytearray(image)
+                mutated[pc - 0x40000] ^= 1
+                with self.assertRaises(ValueError):
+                    verify(mutated)
 
     def test_reject_invalid_inputs(self):
         before = self.memory()

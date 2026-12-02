@@ -2,7 +2,7 @@
 """Mutate real compiler readelf output before the reused object checks.
 
 Tests the text checker, not ELF-byte tampering, tool provenance, hardware,
-nor a nine-leaf integration. The object is built in a temporary directory.
+or a nine-leaf integration. The object is built in a temporary directory.
 """
 import ast
 import importlib.util

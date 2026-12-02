@@ -65,10 +65,12 @@ class AuditTest(unittest.TestCase):
         for addr in (0x9f75, 0xa0b8, 0xa1b8, 0xa356):
             altered = bytearray(self.elf)
             header = struct.unpack_from('<16sHHIIIIIHHHHHH', altered)
-            # Change the unused null section into a 2-byte allocated PROGBITS
-            # interval: it intersects a complete leaf/site or a supposedly absent site.
-            struct.pack_into('<IIIIIIIIII', altered, header[6], 0, 1, 2, addr, 0, 2, 0, 0, 1, 0)
-            with self.subTest(addr=addr), self.assertRaises(ValueError):
+            # Executable PROGBITS isolates the partial/overlap check from the
+            # separate rejection of non-executable sections.
+            struct.pack_into('<IIIIIIIIII', altered, header[6], 0, 1, 6, addr, 0, 2, 0, 0, 1, 0)
+            error = ('partially covered' if addr in (0xa0b8, 0xa1b8)
+                     else 'overlapping allocated sections')
+            with self.subTest(addr=addr), self.assertRaisesRegex(ValueError, error):
                 audit.audit(bytes(altered), self.image)
 
     def test_non_executable_and_invalid_section_types_rejected(self):

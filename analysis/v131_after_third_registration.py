@@ -7,7 +7,7 @@ TABLE = 0x20003358
 HANDLER = 0x4d916
 
 
-def trace(code, registers, memory, occupied=0):
+def trace(code, registers, memory, occupied=0, after=None):
     if not 0 <= occupied <= 12:
         raise ValueError('table capacity')
     r = registers.copy()
@@ -46,4 +46,4 @@ def trace(code, registers, memory, occupied=0):
         raise ValueError('unexpected callback store')
     if r['a0'] != (0 if occupied<12 else 19) or r['sp'] != sp+48:
         raise ValueError('registration return')
-    return r['a0']
+    return r['a0'] if after is None else after(code, r, m)
