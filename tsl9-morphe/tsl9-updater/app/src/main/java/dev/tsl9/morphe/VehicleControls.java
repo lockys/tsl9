@@ -19,12 +19,6 @@ public final class VehicleControls {
         final int offset,shift,mask,max;final boolean tsl7;
         AccessSetting(int offset,int shift,int mask,int max,boolean tsl7){this.offset=offset;this.shift=shift;this.mask=mask;this.max=max;this.tsl7=tsl7;}
     }
-    /** OEM Do-Not-Disturb config fields (config_record[k]=A3 payload[24+k]):
-     *  INTERVAL=record[3].0-3=byte27 bits0-3 (period selector); LEVEL=record[7].0-2=byte31 bits0-2. */
-    public enum DndSetting {
-        INTERVAL(27,0,0x0F,14),LEVEL(31,0,0x07,7);
-        final int offset,shift,mask,max;DndSetting(int offset,int shift,int mask,int max){this.offset=offset;this.shift=shift;this.mask=mask;this.max=max;}
-    }
     private enum Phase {IDLE,ONESHOT,MOVING,STOPPING,CONFIG_WRITE,CONFIG_CONFIRM}
     public enum Gate {READY,UNAVAILABLE,INFO,BOOT,ACTIVE}
     public enum LightGate {READY,CONTROL,CONFIG_LENGTH,IDENTITY,HARDWARE,STALE}
@@ -122,27 +116,25 @@ public final class VehicleControls {
         configVerified=m("car_light_verified");configFailed=m("car_light_unconfirmed");
         return sendConfig(token,"CAR CONFIG A3 blinkHighBeam="+enabled+" bytes=76 payload=redacted retry=none",m("car_light_readback"));
     }
-    /** OEM Do-Not-Disturb enable: A3/A0 config byte 27 bit 4. Firmware 0x14302 forwards this bit to
-     *  0x9B02 (the PA1 DND drive latch); config_record[k]=payload[24+k], so record[3].4 = byte27.4. */
-    public boolean dndEnabled(){return info!=null&&info.length==76&&(info[27]&0x10)!=0;}
-    public boolean setDnd(boolean enabled,boolean layoutConfirmed){
-        if(!layoutConfirmed||!lightingAvailable())return false;
-        lightVerified=false;expectedConfig=info.clone();Arrays.fill(expectedConfig,18,24,(byte)0);
-        expectedConfig[27]=(byte)((expectedConfig[27]&~0x10)|(enabled?0x10:0));
-        confirmingAccess=false;phase=Phase.CONFIG_WRITE;deadline=clock.now()+8000;int token=++sequence;
-        listener.changed(m("car_dnd_writing"));
-        configVerified=m("car_dnd_verified");configFailed=m("car_dnd_unconfirmed");
-        return sendConfig(token,"CAR CONFIG A3 dnd="+enabled+" bit=27.4 bytes=76 payload=redacted retry=none",m("car_dnd_readback"));
+    /** Generic OEM config-field setting from the decoded OemSettings table. One field of the
+     *  76-byte A3/A0 config. Faithful to the OEM app: no gear/speed gate (settings, not actuation). */
+    private boolean configWritable(){return canOperate()&&info!=null&&info.length==76&&uidPresent()&&snapshotFresh();}
+    public boolean oemShown(OemSettings.S s){
+        if(s==null||info==null||info.length!=76||!accessLayout(info[0]&255))return false;
+        int hw=info[0]&255;
+        if(s.hw.length>0){boolean ok=false;for(int h:s.hw)ok|=h==hw;if(!ok)return false;}
+        return hw==7?s.tsl7:!s.tsl7;
     }
-    public int dndValue(DndSetting setting){return setting==null||info==null||info.length<=setting.offset?-1:(info[setting.offset]>>setting.shift)&setting.mask;}
-    public boolean setDndValue(DndSetting setting,int option,boolean layoutConfirmed){
-        if(!layoutConfirmed||setting==null||option<0||option>setting.max||!lightingAvailable())return false;
+    public int oemValue(OemSettings.S s){return s==null||info==null||info.length<=s.offset?-1:(info[s.offset]>>s.shift)&s.mask;}
+    public boolean oemWritable(OemSettings.S s){return oemShown(s)&&configWritable();}
+    public boolean setOem(OemSettings.S s,int store,boolean layoutConfirmed){
+        if(!layoutConfirmed||s==null||store<0||store>s.mask||!oemWritable(s))return false;
         lightVerified=false;expectedConfig=info.clone();Arrays.fill(expectedConfig,18,24,(byte)0);
-        int mask=setting.mask<<setting.shift;
-        expectedConfig[setting.offset]=(byte)((expectedConfig[setting.offset]&~mask)|((option<<setting.shift)&mask));
+        int m=s.mask<<s.shift;
+        expectedConfig[s.offset]=(byte)((expectedConfig[s.offset]&~m)|((store<<s.shift)&m));
         confirmingAccess=false;phase=Phase.CONFIG_WRITE;deadline=clock.now()+8000;int token=++sequence;
-        listener.changed(m("car_dnd_writing"));configVerified=m("car_dnd_verified");configFailed=m("car_dnd_unconfirmed");
-        return sendConfig(token,"CAR CONFIG A3 dnd="+setting+" option="+option+" bytes=76 payload=redacted retry=none",m("car_dnd_readback"));
+        listener.changed(m("car_oem_writing"));configVerified=m("car_oem_verified");configFailed=m("car_oem_unconfirmed");
+        return sendConfig(token,"CAR CONFIG A3 oem="+s.id+" store="+store+" byte="+s.offset+"."+s.shift+" bytes=76 payload=redacted retry=none",m("car_oem_readback"));
     }
     public boolean setAccess(AccessSetting setting,int option,boolean layoutConfirmed){
         if(!layoutConfirmed||setting==null||option<0||option>setting.max||!accessWritable(setting))return false;
